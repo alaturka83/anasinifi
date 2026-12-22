@@ -1,0 +1,110 @@
+/* ============================================================
+   ÖĞRETMEN AKTİVİTESİ KARTI (Ayarlar > Veri & Sistem)
+   Renkler css/style.css içindeki değişkenlerden alınır; karanlık mod
+   açıldığında bu kart da otomatik uyum sağlar.
+============================================================ */
+
+/* Başlık aynı zamanda aç/kapa düğmesidir; bölüm varsayılan olarak KAPALIDIR
+   çünkü şube sayısı arttıkça ayarlar sayfası çok uzuyor. */
+.akt-baslik{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  width:100%; padding:0; background:none; border:0; cursor:pointer;
+  font-family:inherit; text-align:left; min-height:34px; color:inherit;
+}
+.akt-baslik h3{margin:0;}
+.akt-ok{flex:none; font-size:.8rem; font-weight:900; color:var(--muted);}
+.akt-baslik:hover .akt-ok{color:var(--gold);}
+
+.akt-aciklama{margin:10px 0 0; line-height:1.5;}
+
+.akt-sekmeler{display:flex; align-items:center; gap:6px; margin-top:10px;}
+.akt-sekme{
+  flex:1 1 0; min-width:0; min-height:38px; padding:0 6px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  background:var(--paper); border:1px solid var(--line); border-radius:10px;
+  font-size:.79rem; font-weight:800; color:var(--muted);
+  cursor:pointer; transition:.15s; font-family:inherit;
+}
+.akt-sekme:hover{border-color:var(--gold); color:var(--gold);}
+.akt-sekme.secili{background:var(--navy); border-color:var(--navy); color:#fff;}
+.akt-yenile{
+  flex:none; width:38px; height:38px; border-radius:10px;
+  background:var(--paper); border:1px solid var(--line);
+  font-size:1.05rem; font-weight:800; color:var(--muted); cursor:pointer;
+}
+.akt-yenile:hover{border-color:var(--gold); color:var(--gold);}
+
+.akt-liste{
+  display:flex; flex-direction:column; margin-top:10px;
+  border:1px solid var(--line); border-radius:12px; overflow:hidden;
+}
+.akt-satir{
+  display:flex; align-items:center; gap:10px;
+  padding:9px 11px; border-bottom:1px solid var(--line); background:var(--white);
+}
+.akt-satir:last-child{border-bottom:0;}
+.akt-orta{flex:1; min-width:0;}
+.akt-ust{display:flex; align-items:center; gap:7px; min-width:0;}
+.akt-sinif{
+  flex:none; background:var(--navy); color:#fff; font-weight:900;
+  font-size:.72rem; padding:2px 8px; border-radius:7px; white-space:nowrap;
+}
+.akt-ogretmen{
+  font-size:.84rem; font-weight:700; color:var(--ink);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.akt-alt{
+  font-size:.71rem; font-weight:600; color:var(--muted); margin-top:2px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.akt-sure{
+  flex:none; font-size:.83rem; font-weight:900; color:var(--gold);
+  background:rgba(31,122,108,.10); border-radius:8px;
+  padding:5px 9px; min-width:64px; text-align:center;
+}
+
+.akt-bos{
+  margin-top:10px; font-size:.78rem; font-weight:600; color:var(--muted);
+  background:var(--paper); border:1px dashed var(--line);
+  border-radius:10px; padding:14px; text-align:center; line-height:1.55;
+}
+.akt-bos b{color:var(--ink);}
+
+.akt-taban{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px;}
+.akt-toplam{flex:1; min-width:0; font-size:.72rem; font-weight:700; color:var(--muted);}
+/* Sıfırlama iki aşamalıdır: ilk tık uyarıya, ikincisi silmeye gider. */
+.akt-sil{
+  flex:none; min-height:34px; padding:0 12px; border-radius:9px;
+  background:#FDECEA; color:var(--err); border:1px solid #F3C6C1;
+  font-size:.73rem; font-weight:800; cursor:pointer; font-family:inherit;
+  transition:.15s; white-space:nowrap;
+}
+.akt-sil:hover{background:#FBDAD6;}
+.akt-sil.onay{background:var(--err); color:#fff; border-color:var(--err);}
+.akt-sil:disabled{opacity:.6; cursor:not-allowed;}
+.akt-vazgec{
+  flex:none; min-height:34px; padding:0 12px; border-radius:9px;
+  background:var(--paper); color:var(--muted); border:1px solid var(--line);
+  font-size:.73rem; font-weight:800; cursor:pointer; font-family:inherit; white-space:nowrap;
+}
+
+/* Satır başına silme: her şubenin kendi kaydını temizler. İki aşamalıdır. */
+.akt-satir-islem{display:flex; align-items:center; gap:5px; flex:none;}
+.akt-satir-sil{
+  min-height:30px; padding:0 9px; border-radius:8px; cursor:pointer; font-family:inherit;
+  background:var(--paper); color:var(--muted); border:1px solid var(--line);
+  font-size:.74rem; font-weight:800; white-space:nowrap; transition:.15s;
+}
+.akt-satir-sil:hover{background:#FDECEA; color:var(--err); border-color:#F3C6C1;}
+.akt-satir-sil.onay{background:var(--err); color:#fff; border-color:var(--err); font-size:.68rem;}
+.akt-satir-sil:disabled{opacity:.6; cursor:not-allowed;}
+
+@media (max-width:767px){
+  .akt-satir-sil{min-height:36px;}
+  .akt-satir-islem .akt-vazgec{min-height:36px; padding:0 9px; font-size:.68rem;}
+  .akt-sekme{font-size:.74rem; min-height:40px; padding:0 4px;}
+  .akt-yenile{width:34px; height:34px; font-size:.95rem;}
+  .akt-sekmeler{gap:5px;}
+  .akt-ogretmen{font-size:.8rem;}
+  .akt-sure{font-size:.79rem; min-width:58px; padding:5px 7px;}
+}

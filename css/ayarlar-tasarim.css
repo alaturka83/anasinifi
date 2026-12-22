@@ -1,0 +1,268 @@
+/* ============================================================
+   AYARLAR SAYFASI — YENİ TASARIM
+   1. Sınıf Kayıt Sistemi'ndeki "Ayarlar" ekranıyla aynı dil:
+   üstte tek bir tanıtım şeridi (hero), altında kart ızgarası.
+   Masaüstünde tüm kartlar açık görünür; telefonda her kart
+   başlığına dokunularak açılıp kapanan tek bir akordeon gibi
+   çalışır (aynı anda yalnızca bir kart açık kalır).
+
+   Bu dosya yalnızca "ayset-" ön ekli sınıfları tanımlar; sayfanın
+   geri kalanında (Kimlik Kartı, Şube Kuraları, İletiler vb.)
+   kullanılan ".ayarlar-subnav" / ".ayarlar-sekme" sınıflarına hiç
+   dokunmaz, onlarla karışmasın diye bilerek ayrı bir isimlendirme
+   kullanılmıştır.
+   ============================================================ */
+
+/* ---------- IZGARA ---------- */
+.ayset-grid{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:14px;
+  align-items:start;
+}
+.ayset-grid > *{ min-width:0; }
+
+@media(min-width:768px){
+  .ayset-grid{ grid-template-columns:repeat(12,1fr); gap:16px; }
+  .ayset-span-4{ grid-column:span 6; }
+  .ayset-span-6{ grid-column:span 6; }
+  .ayset-span-8{ grid-column:span 12; }
+  .ayset-span-12{ grid-column:span 12; }
+}
+@media(min-width:1100px){
+  .ayset-span-4{ grid-column:span 4; }
+  .ayset-span-5{ grid-column:span 5; }
+  .ayset-span-6{ grid-column:span 6; }
+  .ayset-span-7{ grid-column:span 7; }
+  .ayset-span-8{ grid-column:span 8; }
+  .ayset-span-12{ grid-column:span 12; }
+}
+/* 768–1099px arası: 5/7 ve 7/5 çiftleri 6/6'ya düşsün, dar tablette taşma olmasın */
+@media(min-width:768px) and (max-width:1099px){
+  .ayset-span-5, .ayset-span-7{ grid-column:span 6; }
+}
+
+/* ---------- KISA ALAN ÇİFTLERİ (masaüstünde yan yana) ----------
+   Örn. "Eğitim Öğretim Yılı" + "Okul Telefonu". Telefonda/dar ekranda
+   display:contents ile devre dışı kalır, alanlar normal şekilde alt
+   alta akar (var olan .field davranışı hiç bozulmaz). */
+.ayset-field-2col{ display:contents; }
+@media(min-width:768px){
+  .ayset-field-2col{
+    display:grid; grid-template-columns:1fr 1fr; gap:0 12px;
+  }
+}
+
+/* Grup Kontenjanları kartı 4 kısa alan içeriyor: geniş masaüstünde
+   2x2 yerine tek satırda 4 sütun daha kullanışlı ve kompakt. */
+@media(min-width:1100px){
+  .ayset-card[data-kart="kontenjan"] .kont-izgara{
+    grid-template-columns:repeat(4,1fr);
+  }
+}
+
+/* ---------- BÖLÜM BAŞLIĞI ----------
+   Ayarlar sayfasındaki kartlar artık tek tek sıralanmıyor; anlamca
+   ilişkili kartlar (Genel / Güvenlik ve Kapasite / Marka ve Görseller /
+   Öğretmen Yönetimi / Yedekleme ve Sistem Durumu / Tehlikeli Bölge)
+   bu ince başlık şeridiyle gruplanıyor — masaüstünde standart, taranabilir
+   bir hiyerarşi oluşturur. Telefonda da (tek sütun) grupları ayırt etmeye
+   yarar, zararı yok. */
+.ayset-grup-baslik{
+  grid-column:1 / -1;
+  display:flex; align-items:center; gap:12px;
+  margin:4px 0 -2px;
+}
+.ayset-grup-baslik span{
+  font-size:11px; font-weight:800; letter-spacing:.09em; text-transform:uppercase;
+  color:var(--muted); white-space:nowrap;
+}
+.ayset-grup-baslik::after{ content:""; flex:1; height:1px; background:var(--line); }
+.ayset-grup-baslik-tehlike span{ color:var(--err); }
+.ayset-grup-baslik-tehlike::after{ background:rgba(192,57,43,.25); }
+@media(max-width:767px){
+  .ayset-grup-baslik{ margin:2px 0 -4px; }
+  .ayset-grup-baslik span{ font-size:10px; }
+}
+
+/* ---------- HERO ŞERİDİ ---------- */
+.ayset-hero{
+  grid-column:1 / -1;
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  background:linear-gradient(135deg, var(--navy), var(--navy3));
+  color:#fff; border-radius:var(--radius); padding:16px 20px;
+  box-shadow:var(--shadow);
+}
+.ayset-hero-ikon{
+  flex:none; width:42px; height:42px; border-radius:12px;
+  background:rgba(255,255,255,.14); display:flex; align-items:center;
+  justify-content:center; font-size:20px;
+}
+.ayset-hero-metin{ flex:1; min-width:200px; }
+.ayset-hero-metin h2{ margin:0; font-size:18px; color:#fff; }
+.ayset-hero-metin p{ margin:3px 0 0; font-size:12.5px; color:rgba(255,255,255,.68); line-height:1.4; }
+.ayset-hero .btn{
+  flex:none; white-space:nowrap; background:rgba(255,255,255,.16);
+  color:#fff; border:1px solid rgba(255,255,255,.28);
+}
+.ayset-hero .btn:hover{ background:rgba(255,255,255,.26); }
+
+/* ---------- KART (katlanır) ---------- */
+.ayset-card{
+  background:var(--white); border:1px solid var(--line);
+  border-radius:var(--radius); box-shadow:var(--shadow);
+  padding:18px 20px;
+}
+.ayset-card.ayset-uyari{ border-color:rgba(192,57,43,.35); }
+
+.ayset-head{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  width:100%; background:none; border:0; padding:0; margin:0 0 12px;
+  font-family:inherit; text-align:left; color:inherit; cursor:default;
+}
+.ayset-head h3{
+  display:flex; align-items:center; gap:8px; margin:0; font-size:15px;
+}
+.ayset-card.ayset-uyari .ayset-head h3{ color:var(--err); }
+.ayset-caret{ display:none; flex:none; font-weight:900; color:var(--muted); font-size:.8rem; }
+
+/* ---------- GRUP KONTENJANLARI / GİRİŞ ŞİFRELERİ: minimal, sıkı ızgara ----------
+   Bu iki kart sadece kısa sayı/şifre değerleri alıyor. Önceki tasarımlarda
+   (1) her input tam genişlik oluyordu, (2) sonra her alan kendi satırını
+   kaplıyordu — ikisi de kartı gereksiz yere uzatıyordu. Burada:
+   - Uzun açıklama metinleri artık varsayılan KAPALI <details> notlarına
+     alındı (bkz. .kont-bilgi), böylece 6 satırlık yardım metni yer kaplamıyor.
+   - Kısa alanlar (Sabah/Öğle/4 Yaş/Tarih, Yönetici/Kullanıcı şifresi) 2
+     sütunlu SABİT bir ızgarada (.kont-izgara), eşit genişlikte, düşük
+     dolgulu kutularla gösteriliyor — hem masaüstünde hem telefonda aynı. */
+.kont-bilgi{ margin:0 0 10px; }
+.kont-bilgi summary{
+  cursor:pointer; list-style:none; font-size:11.5px; font-weight:700;
+  color:var(--muted); user-select:none;
+}
+.kont-bilgi summary::-webkit-details-marker{ display:none; }
+.kont-bilgi[open] summary{ margin-bottom:5px; color:var(--ink); }
+.kont-bilgi p.small{ margin:0; font-size:11px; line-height:1.4; }
+
+.kont-izgara{
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:8px 10px; margin-bottom:10px;
+}
+.kont-izgara .field{ margin:0; min-width:0; }
+.kont-izgara .field label{
+  display:block; font-size:10px; font-weight:700; letter-spacing:.2px;
+  color:var(--muted); text-transform:uppercase; margin-bottom:3px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.kont-izgara .field input{
+  width:100%; box-sizing:border-box; padding:7px 8px; font-size:14px;
+  text-align:center; border-radius:6px;
+}
+.kont-izgara .field input[type="date"]{ text-align:left; padding:6px 8px; font-size:12.5px; }
+.ayset-card[data-kart="kontenjan"] .ayset-body .form-actions,
+.ayset-card[data-kart="guvenlik"] .ayset-body .form-actions{ margin-top:2px; }
+
+/* ---------- MOBİL: TEK AÇIK AKORDEON + DAHA İNCE GÖRÜNÜM ---------- */
+@media(max-width:767px){
+  /* Sistem Ayarları şeridi: tek satıra düşer, "Kısayol Ekle" başlığın
+     hemen yanına gelir; artık ekranın büyük bir kısmını kaplamıyor. */
+  .ayset-hero{
+    padding:7px 10px; gap:8px; flex-wrap:nowrap; border-radius:10px;
+  }
+  .ayset-hero-ikon{
+    width:26px; height:26px; font-size:13px; border-radius:7px;
+  }
+  .ayset-hero-metin{ min-width:0; }
+  .ayset-hero-metin h2{
+    font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .ayset-hero p{ display:none; }
+  .ayset-hero .btn{
+    padding:4px 8px; font-size:9.5px; border-radius:6px; letter-spacing:0;
+  }
+
+  /* Kartların hepsi minimize: küçük dolgu, küçük yazı, ince başlık satırı */
+  .ayset-grid{ gap:8px; }
+  .ayset-card{ padding:9px 12px; border-radius:10px; }
+  .ayset-head{
+    cursor:pointer; min-height:30px; margin:0;
+    padding-bottom:0; border-bottom:0;
+  }
+  .ayset-head h3{ font-size:12.5px; gap:6px; }
+  .ayset-head h3 .ico{ font-size:12.5px; }
+  .ayset-caret{ display:inline-block; transition:transform .15s; font-size:.7rem; }
+  .ayset-card.is-open .ayset-caret{ transform:rotate(90deg); }
+  .ayset-card .ayset-body{ display:none; }
+  .ayset-card.is-open .ayset-body{ display:block; padding-top:8px; }
+  .ayset-card.is-open .ayset-head{ margin-bottom:0; }
+
+  /* Kart içindeki alanlar da küçülsün: metin, dolgu ve boşluklar sıkışsın */
+  .ayset-card .ayset-body .small{ font-size:11px; margin-bottom:8px; }
+  .ayset-card .ayset-body .field{ margin-bottom:9px; }
+  .ayset-card .ayset-body .field label{ font-size:11px; margin-bottom:3px; }
+  .ayset-card .ayset-body .field input,
+  .ayset-card .ayset-body .field textarea{ padding:8px 10px; font-size:13px; }
+  .ayset-card .ayset-body .form-actions{ margin-top:6px; }
+  .ayset-card .ayset-body .form-actions .btn{ padding:8px 14px; font-size:12px; }
+  .ayset-card .ayset-body .dm-eylem .btn{ padding:8px 12px; font-size:12px; }
+  .ayset-card .ayset-body .dm-ac{ margin-top:8px; padding-top:7px; }
+  .ayset-card .ayset-body .dm-ac summary{ font-size:11px; }
+  .ayset-card .ayset-body .dm-ac p{ font-size:11px; margin-top:5px; }
+
+  /* Bulut & Sistem Durumu kartı içindeki 4 satır da sıkışsın */
+  .ayset-card .ayset-body .dm-durum{ gap:7px; grid-template-columns:1fr; margin-bottom:0; }
+  .ayset-card .ayset-body .dm-satir{ padding:9px 10px; gap:8px; }
+  .ayset-card .ayset-body .dm-ikon{ font-size:15px; }
+  .ayset-card .ayset-body .dm-orta > b{ font-size:11.5px; }
+  .ayset-card .ayset-body .dm-deger{ font-size:10.5px; }
+  .ayset-card .ayset-body .dm-btn{ padding:6px 10px; font-size:10.5px; }
+
+  /* Grup Kontenjanları / Şifreler: sayı, tarih ve şifre kutuları artık
+     ekranın tamamını değil, yalnızca ihtiyaç kadar yer kaplasın. */
+  .ayset-card .ayset-body .field input[type="number"]{ max-width:78px; }
+  .ayset-card .ayset-body .field input[type="date"]{ max-width:135px; }
+  .ayset-card .ayset-body .field input[type="password"]{ max-width:170px; }
+  .ayset-card .ayset-body .field .small{ font-size:10px; margin-top:2px; }
+
+  /* Logo & Görseller: üç kocaman dikey kart yerine, üç küçük kare +
+     kısaltılmış açıklama içeren tek satırlık kompakt kutucuklar. */
+  .ayset-card .ayset-body .gorsel-grid{
+    grid-template-columns:repeat(3,1fr); gap:8px;
+  }
+  .ayset-card .ayset-body .gorsel-kutu{
+    padding:8px 6px; gap:5px; border-radius:9px;
+  }
+  .ayset-card .ayset-body .gorsel-baslik{
+    font-size:10px; line-height:1.2;
+  }
+  .ayset-card .ayset-body .gorsel-kare,
+  .ayset-card .ayset-body .gorsel-dikdortgen{
+    width:100%; height:52px; max-width:none;
+  }
+  .ayset-card .ayset-body .gorsel-kutu .btn{
+    width:100%; min-height:auto; padding:6px 4px; font-size:10px;
+  }
+  .ayset-card .ayset-body .gorsel-not{
+    font-size:9px; line-height:1.3;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .ayset-card .ayset-body .tc-uyari{ font-size:9.5px; padding:6px 8px; }
+
+  /* Grup Kontenjanları / Giriş Şifreleri: telefonda ızgara biraz daha sıkışsın */
+  .kont-izgara{ gap:7px 8px; margin-bottom:8px; }
+  .kont-izgara .field input{ padding:6px 6px; font-size:13px; }
+  .kont-bilgi{ margin-bottom:8px; }
+}
+
+/* ---------- "DÜZ" KARTLAR (kendi iç aç/kapa mantığı olan, örn. Öğretmen Aktivitesi) ---------- */
+.ayset-plain{
+  background:var(--white); border:1px solid var(--line);
+  border-radius:var(--radius); box-shadow:var(--shadow);
+  padding:18px 20px;
+}
+@media(max-width:767px){
+  .ayset-plain{ padding:9px 12px; border-radius:10px; }
+  .ayset-plain .akt-baslik h3{ font-size:12.5px; }
+  .ayset-plain .akt-baslik{ min-height:30px; }
+}
+

@@ -1,0 +1,45 @@
+/* ============================================================
+   PRINT (Yazdırma) STİLLERİ
+   style.css dosyasından ayrıştırılmıştır. Ekran görünümünü etkilemez.
+============================================================ */
+
+@media print{
+  @page{ size:A4 portrait; margin:6mm; }
+  html, body{ background:#fff; }
+  /* Tarayıcılar varsayılan olarak baskıda arka plan renklerini/görsellerini kaldırır.
+     Kimlik kartındaki lacivert üst bant ve bej alt bant bu yüzden beyaz çıkıyordu.
+     Bu kural, kart üzerindeki tüm öğelerin arka plan rengini baskıda da korumasını sağlar. */
+  *{ -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; color-adjust:exact !important; }
+  .main{ padding:0 !important; }        /* yazdırmada iç boşluk ilk sayfayı taşırmasın */
+  .layout{ display:block; }
+  .kimlik-print-page{
+    page-break-after:always; break-after:page; page-break-inside:avoid; break-inside:avoid;
+    margin:0; padding:0; border:none;
+    width:100%; height:283mm; /* A4 - 2×6mm kenar boşluğu (285mm), 2mm güvenlik payı: her sayfada tam 8 kart taşmadan sığar.
+       gap:6mm — PVC kaplama + giyotinle kesim için kartlar arasında rahat kesim payı bırakır; yine de sayfa başına 8 kart. */
+    display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(4,1fr); gap:6mm;
+  }
+  .kimlik-print-page:last-child{ page-break-after:auto; break-after:auto; }
+  .kimlik-print-page .bulk-grid{ display:contents; } /* idcard'lar doğrudan üst grid'in hücreleri olur */
+  .kimlik-print-page .idcard{ width:100%; height:100%; max-width:none; box-shadow:none; border:1px solid #ccc; display:flex; flex-direction:column; overflow:hidden; }
+  .kimlik-print-page .idcard-body{ flex:1; }
+  /* Tek kimlik yazdırma: gerçek kart boyutunda, sayfada yalnızca kart.
+     width/height, Toplu Kimlik sayfasındaki bir hücrenin gerçek basılı boyutuyla
+     (2 sütun / 4 satır, 6mm boşluklu A4 sayfada ~96mm × ~66mm) BİREBİR AYNI olacak
+     şekilde hesaplanmıştır — böylece tekli "Kimlik Kartı" çıktısı, Toplu Kimlik
+     sayfasındaki bir kartla aynı fiziksel ölçüde basılır. */
+  .tek-kimlik{ padding:0; margin:0; }
+  .tek-kimlik .idcard{ width:96mm; height:66mm; box-shadow:none; border:1px solid #999; page-break-inside:avoid; break-inside:avoid; }
+  /* Öğrenci Listesi yazdırma: her sayfada tam olarak 25 satır, taşma olmadan */
+  .liste-print-sayfa{ page-break-inside:avoid; break-inside:avoid; }
+  .liste-print-sayfa table{ table-layout:fixed; }
+  .liste-print-sayfa tr{ page-break-inside:avoid; break-inside:avoid; }
+  .liste-print-sayfa td, .liste-print-sayfa th{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+}
+
+@media print{
+  .no-print{display:none !important;}
+  body{background:#fff;}
+  .print-only{display:block !important;}
+  .idcard{box-shadow:none; break-inside:avoid;}
+}

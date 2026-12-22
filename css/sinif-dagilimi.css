@@ -1,0 +1,296 @@
+/* ============================================================
+   SINIF DAĞILIMI — EKRAN STİLLERİ
+   Bu sayfaya özgü sınıflar "sd-" öneki ile adlandırılmıştır; uygulamanın
+   geri kalanındaki hiçbir sınıfla çakışmaz. Renkler css/style.css içindeki
+   değişkenlerden (--navy, --gold, --line, --muted...) alınır; böylece
+   karanlık mod açıldığında bu ekran da otomatik uyum sağlar.
+============================================================ */
+
+.sd-panel{
+  background:var(--white); border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--shadow); overflow:hidden; margin-bottom:16px;
+}
+.sd-dim{color:var(--muted);}
+.sd-c-k{color:#B8860B;}
+.sd-c-e{color:var(--gold);}
+
+/* ---- Üst eylem şeridi (Liste Yükle / Excel / PDF / Temizle) ----
+   Önceden satır içi (inline) stille, sabit olmayan genişliklerle
+   yazılıyordu; telefonda düğmeler rastgele yarım/tam genişlikte
+   dizilip dağınık görünüyordu. Artık .sd-panel ile aynı kart dilini
+   kullanır ve düğmeler net bir hiyerarşiye göre dizilir: birincil
+   eylem (Liste Yükle) her zaman tam genişlik, iki nötr eylem yan
+   yana, yıkıcı eylem (Temizle) ayrı ve tam genişlikte.
+
+   TELEFONDA AKORDEON: Ayarlar sayfasındaki kart diliyle aynı — başlık
+   satırı (.sd-arac-head) her zaman görünür, açıklama + düğmeleri
+   taşıyan gövde (.sd-arac-body) SD.aracAcik açık olana kadar gizli
+   kalır. Masaüstünde (>760px) başlık satırı hiç görünmez, gövde
+   normal akışta zaten açıktır — hiçbir şey değişmez. */
+.sd-arac-body{
+  padding:16px 18px; display:flex; flex-wrap:wrap; align-items:center;
+  justify-content:space-between; gap:14px;
+}
+.sd-arac-metin{ margin:0; flex:1 1 240px; }
+.sd-arac-butonlar{ display:flex; flex-wrap:wrap; gap:8px; flex:0 0 auto; }
+.sd-arac-head{ display:none; }
+
+@media(max-width:760px){
+  .sd-arac-head{
+    display:flex; align-items:center; gap:9px; width:100%;
+    padding:13px 15px; background:none; border:0; margin:0;
+    font:inherit; text-align:left; color:inherit; cursor:pointer;
+  }
+  .sd-arac-head-ico{ flex:none; font-size:15px; }
+  .sd-arac-head-metin{
+    flex:1; min-width:0; font-size:12.5px; font-weight:800; color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .sd-arac-head-metin .sd-dim{ font-weight:600; }
+  .sd-arac-caret{
+    flex:none; font-weight:900; color:var(--muted); font-size:.8rem;
+    transition:transform .15s;
+  }
+  .sd-arac-cubugu.is-open .sd-arac-caret{ transform:rotate(90deg); }
+
+  .sd-arac-body{ display:none; padding:0 15px 14px; flex-direction:column; align-items:stretch; gap:10px; }
+  .sd-arac-cubugu.is-open .sd-arac-body{ display:flex; }
+  /* Masaüstündeki .sd-arac-metin{flex:1 1 240px} satır düzeninde (yan yana
+     metin+düğmeler) genişliği paylaştırmak içindi; burada gövde dikey
+     sütuna döndüğü için aynı kural 240px'lik bir YÜKSEKLİK talep ediyor —
+     üç satırlık kısa açıklama ile düğmeler arasında koca bir boşluk
+     bırakıyordu. Telefonda paragraf yalnızca kendi içerik yüksekliğini alır. */
+  .sd-arac-metin{ flex:0 0 auto; }
+  .sd-arac-butonlar{
+    display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%;
+  }
+  .sd-arac-butonlar .btn{ width:100%; min-height:44px; }
+  .sd-arac-butonlar .sd-arac-ana,
+  .sd-arac-butonlar .sd-arac-temizle{ grid-column:1 / -1; }
+}
+
+/* ---- İstatistik şeridi ----
+   Önceden düz bir çubukta dikey çizgilerle ayrılan metin sütunlarıydı;
+   uygulamanın başka hiçbir yerinde bu desen yok. Artık Kontrol
+   Paneli'ndeki mini-kart diliyle aynı: her rakam kendi küçük, yuvarlak
+   köşeli kartında — çapraz sayfalarda tutarlı bir görünüm. */
+.sd-stats{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr));
+  gap:8px; padding:14px 16px;
+  background:linear-gradient(180deg,#FBFCFE,var(--paper));
+  border-bottom:1px solid var(--line);
+}
+.sd-stat{
+  display:flex; flex-direction:column; gap:2px;
+  background:var(--white); border:1px solid var(--line); border-radius:10px;
+  padding:9px 13px;
+}
+.sd-stat-label{font-size:9.5px; font-weight:800; letter-spacing:.09em;
+  text-transform:uppercase; color:var(--muted);}
+.sd-stat-value{font-size:17px; font-weight:800; line-height:1.15; color:var(--ink);
+  font-variant-numeric:tabular-nums;}
+
+/* ---- Özet başlığı — yalnızca telefonda, akordeon ----
+   Masaüstünde .sd-stats zaten her zaman görünür; başlık satırı hiç
+   basılmaz gibi durur (display:none). Telefonda ise istatistik şeridi
+   SD.ozetAcik açık olana kadar bu tek satırlık özete (şube/öğrenci
+   sayısı) iner — dört-beş rakam kartı sayfanın en üstünde kalıcı yer
+   kaplamasın diye. */
+.sd-ozet-head{ display:none; }
+@media(max-width:760px){
+  .sd-ozet-head{
+    display:flex; align-items:center; gap:9px; width:100%;
+    padding:12px 14px; background:none; border:0; margin:0;
+    font:inherit; text-align:left; color:inherit; cursor:pointer;
+    border-bottom:1px solid var(--line);
+  }
+  .sd-ozet-head-ico{ flex:none; font-size:15px; }
+  .sd-ozet-head-metin{
+    flex:1; min-width:0; font-size:12px; font-weight:700; color:var(--muted);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .sd-ozet-head-metin b{ color:var(--ink); font-weight:800; }
+  .sd-ozet-caret{
+    flex:none; font-weight:900; color:var(--muted); font-size:.8rem;
+    transition:transform .15s;
+  }
+  .sd-ozet-panel.is-open .sd-ozet-caret{ transform:rotate(90deg); }
+  .sd-ozet-panel .sd-stats{ display:none; }
+  .sd-ozet-panel.is-open .sd-stats{ display:grid; }
+}
+
+/* ---- Şube kutucukları ---- */
+.sd-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(178px,1fr));
+  gap:10px; padding:14px 16px;}
+.sd-tile{position:relative; display:block; text-align:left; background:var(--white);
+  border:1px solid var(--line); border-radius:11px; padding:9px 11px 14px;
+  cursor:pointer; font:inherit; color:inherit; overflow:hidden;
+  transition:border-color .16s, background-color .16s, color .16s, box-shadow .16s, transform .16s;}
+.sd-tile:hover{border-color:var(--gold); transform:translateY(-2px);
+  box-shadow:0 8px 20px rgba(31,122,108,.14);}
+.sd-tile:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+.sd-tile.is-active{background:var(--navy); border-color:var(--navy); color:#fff;
+  box-shadow:0 6px 18px rgba(11,20,32,.28);}
+.sd-tile-top{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+.sd-name{display:inline-flex; align-items:center; justify-content:center; min-width:46px;
+  padding:4px 10px; border-radius:9px; background:var(--navy); color:#fff;
+  font-family:Georgia,serif; font-size:15px; font-weight:700; line-height:1.15;
+  white-space:nowrap;}
+.sd-count{font-size:22px; font-weight:800; line-height:1; color:var(--ink);
+  font-variant-numeric:tabular-nums; letter-spacing:-.02em;}
+.sd-tile.is-active .sd-name{background:#fff; color:var(--navy);}
+.sd-tile.is-active .sd-count{color:#fff;}
+
+.sd-teacher{display:flex; align-items:center; gap:5px; margin-top:8px;
+  font-size:11.5px; font-weight:700; color:var(--gold); line-height:1.25;
+  background:none; border:none; padding:0; font-family:inherit; cursor:pointer;
+  width:100%; text-align:left;}
+.sd-teacher span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.sd-teacher small{flex:none; opacity:0; transition:opacity .15s; font-size:11px;}
+.sd-tile:hover .sd-teacher small{opacity:.7;}
+.sd-teacher-empty{color:var(--muted); font-weight:600; font-style:italic;}
+.sd-tile.is-active .sd-teacher{color:var(--gold-light);}
+.sd-tile.is-active .sd-teacher-empty{color:rgba(255,255,255,.6);}
+
+.sd-sub{display:flex; align-items:center; gap:10px; margin-top:5px;
+  font-size:11px; font-weight:700; color:var(--muted);}
+.sd-sub span{display:inline-flex; align-items:center; gap:4px;}
+.sd-sub i{width:6px; height:6px; border-radius:50%; flex:none;}
+.sd-sub .sd-k i{background:#C9A227;}
+.sd-sub .sd-e i{background:var(--gold);}
+.sd-sub .sd-y{color:var(--err); font-size:10px;}
+.sd-tile.is-active .sd-sub{color:rgba(255,255,255,.78);}
+.sd-tile.is-active .sd-sub .sd-y{color:#FFB4A8;}
+
+/* cinsiyet dengesi çubuğu — hem süs hem bilgi */
+.sd-bar{position:absolute; left:0; right:0; bottom:0; height:4px; background:rgba(31,122,108,.5);}
+.sd-bar i{display:block; height:100%; background:rgba(201,162,39,.9);}
+.sd-tile.is-active .sd-bar{background:rgba(255,255,255,.3);}
+.sd-tile.is-active .sd-bar i{background:rgba(255,255,255,.85);}
+
+.sd-tile-all{background:linear-gradient(180deg,var(--white),var(--paper));}
+.sd-tile-all .sd-name{background:var(--gold); color:#fff;}
+.sd-tile-warn{border-color:rgba(192,57,43,.35);}
+.sd-tile-warn .sd-name{background:var(--err); color:#fff;}
+.sd-tile-warn .sd-bar{background:rgba(192,57,43,.4);}
+.sd-tile-warn .sd-bar i{background:rgba(192,57,43,.75);}
+.sd-tile-warn.is-active{background:var(--err); border-color:var(--err);}
+.sd-tile-warn.is-active .sd-name{background:#fff; color:var(--err);}
+
+/* ---- Araç çubuğu ---- */
+.sd-tools{display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px;
+  padding:10px 16px; border-top:1px solid var(--line); background:var(--white);}
+.sd-search{position:relative; display:block; flex:1 1 260px; max-width:380px;}
+.sd-search input{width:100%; padding:8px 12px; font:inherit; font-size:13px;
+  color:var(--ink); background:var(--paper); border:1px solid var(--line);
+  border-radius:9px; outline:none; transition:border-color .15s;}
+.sd-search input:focus{border-color:var(--gold); background:var(--white);}
+.sd-tools-info{font-size:12px; font-weight:700; color:var(--muted);}
+.sd-clear{background:none; border:none; padding:0; font:inherit; font-size:12px;
+  font-weight:700; color:var(--gold); cursor:pointer; text-decoration:underline;}
+
+/* ---- Tablo ---- */
+.sd-tablewrap{max-height:62vh; overflow:auto;}
+.sd-table{width:100%; border-collapse:separate; border-spacing:0; font-size:13px;
+  text-align:left; white-space:nowrap;}
+.sd-table thead th{position:sticky; top:0; z-index:2; background:var(--paper);
+  padding:9px 14px; font-size:11px; font-weight:800; text-transform:uppercase;
+  letter-spacing:.04em; color:var(--muted); border-bottom:1px solid var(--line);}
+.sd-table tbody td{padding:6px 14px; border-bottom:1px solid var(--line); color:var(--ink);}
+.sd-table tbody tr:last-child td{border-bottom:none;}
+.sd-table tbody tr:hover td{background:var(--paper);}
+.sd-strong{font-weight:700;}
+.sd-right{text-align:right;}
+.sd-w-no{width:48px;}
+.sd-w-sm{width:100px;}
+.sd-w-md{width:170px;}
+.sd-empty-row{padding:56px 14px !important; text-align:center; color:var(--muted); font-size:14px;}
+
+.sd-select{padding:4px 7px; font:inherit; font-size:11px; font-weight:800;
+  border-radius:7px; cursor:pointer; outline:none;
+  background:rgba(31,122,108,.10); color:var(--gold); border:1px solid rgba(31,122,108,.3);}
+.sd-select-empty{background:rgba(192,57,43,.09); color:var(--err); border-color:rgba(192,57,43,.3);}
+
+/* ---- Boş durum ---- */
+.sd-empty{padding:52px 24px; text-align:center;}
+.sd-empty-title{font-size:18px; font-weight:800; color:var(--ink); margin:0 0 8px;}
+.sd-empty-text{max-width:640px; margin:0 auto; font-size:13px; line-height:1.7; color:var(--muted);}
+
+/* ---- Kendi pencereleri (önizleme / seçim / bilgi) ---- */
+.sd-modal-bg{position:fixed; inset:0; background:rgba(16,27,51,.55); z-index:300;
+  display:none; align-items:center; justify-content:center; padding:20px;}
+.sd-modal-bg.show{display:flex;}
+.sd-modal{background:var(--white); border-radius:var(--radius); width:100%; max-width:480px;
+  max-height:88vh; display:flex; flex-direction:column; overflow:hidden;
+  box-shadow:0 20px 60px rgba(0,0,0,.3);}
+.sd-modal-genis{max-width:1020px;}
+.sd-modal-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+  padding:16px 20px; background:var(--navy); color:#fff; flex:none;}
+.sd-modal-head h3{margin:0; font-family:Georgia,serif; font-size:17px; font-weight:700; color:#fff;}
+.sd-modal-head p{margin:3px 0 0; font-size:11.5px; color:rgba(255,255,255,.7);}
+.sd-modal-close{background:none; border:none; color:rgba(255,255,255,.7); cursor:pointer;
+  font-size:20px; line-height:1; padding:0 2px;}
+.sd-modal-close:hover{color:#fff;}
+.sd-modal-body{padding:16px 20px; overflow:auto; flex:1 1 auto;}
+.sd-modal-foot{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+  gap:10px; padding:12px 20px; background:var(--paper); border-top:1px solid var(--line); flex:none;}
+
+.sd-info-lead{margin:0; font-size:14px; line-height:1.65; color:var(--ink);}
+.sd-info-lead b{color:var(--gold);}
+.sd-info-note{margin:14px 0 0; padding-top:12px; border-top:1px dashed var(--line);
+  font-size:12px; line-height:1.6; color:var(--muted);}
+
+.sd-pick-item{display:flex; align-items:center; justify-content:space-between; gap:10px;
+  width:100%; margin-bottom:6px; padding:10px 13px; background:var(--white);
+  border:1px solid var(--line); border-radius:10px; font:inherit; font-size:13px;
+  cursor:pointer; text-align:left; transition:border-color .15s, background-color .15s;}
+.sd-pick-item:hover{border-color:var(--gold); background:var(--paper);}
+.sd-pick-item b{font-size:14px; color:var(--navy);}
+.sd-pick-sub{font-size:11px; font-weight:600; color:var(--muted);}
+.sd-pick-all{background:var(--paper); border-color:var(--gold);}
+
+/* Sınıf Listesi (PDF) penceresi — Standart / Resimli çıktı seçici */
+.sd-tip-toggle{display:flex; gap:8px; margin-bottom:12px;}
+.sd-tip-btn{flex:1; padding:9px 10px; background:var(--white); border:1px solid var(--line);
+  border-radius:10px; font:inherit; font-size:12.5px; font-weight:700; color:var(--muted);
+  cursor:pointer; text-align:center; transition:border-color .15s, background-color .15s, color .15s;}
+.sd-tip-btn:hover{border-color:var(--gold);}
+.sd-tip-btn.active{background:var(--navy); border-color:var(--navy); color:#fff;}
+
+/* Önizleme penceresi */
+.sd-onizleme-ust{display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center;
+  padding:12px 20px; background:var(--paper); border-bottom:1px solid var(--line); flex:none;}
+.sd-rozet{display:inline-flex; align-items:center; gap:6px; padding:5px 11px;
+  border-radius:999px; font-size:11.5px; font-weight:800;}
+.sd-rozet-ok{background:rgba(29,138,92,.12); color:var(--ok);}
+.sd-rozet-yeni{background:rgba(31,122,108,.12); color:var(--gold);}
+.sd-rozet-atla{background:rgba(192,57,43,.10); color:var(--err);}
+.sd-subeler{display:flex; flex-wrap:wrap; gap:6px; padding:10px 20px;
+  border-bottom:1px solid var(--line); background:var(--white); flex:none;}
+.sd-sube-etiket{padding:4px 10px; border-radius:8px; background:var(--paper);
+  border:1px solid var(--line); font-size:12px; font-weight:700; color:var(--navy);}
+.sd-sube-etiket span{color:var(--muted); font-weight:600;}
+.sd-onizleme-tablo{width:100%; border-collapse:collapse; font-size:12.5px; white-space:nowrap;}
+.sd-onizleme-tablo th{position:sticky; top:0; background:var(--paper); padding:8px 12px;
+  text-align:left; font-size:11px; font-weight:800; text-transform:uppercase;
+  color:var(--muted); border-bottom:1px solid var(--line);}
+.sd-onizleme-tablo td{padding:6px 12px; border-bottom:1px solid var(--line);}
+.sd-onizleme-tablo tr.sd-satir-atla td{background:rgba(192,57,43,.05);}
+.sd-durum{display:inline-block; padding:2px 8px; border-radius:999px;
+  font-size:10.5px; font-weight:800;}
+.sd-durum-ok{background:rgba(29,138,92,.14); color:var(--ok);}
+.sd-durum-yeni{background:rgba(31,122,108,.14); color:var(--gold);}
+.sd-durum-atla{background:rgba(192,57,43,.12); color:var(--err);}
+.sd-esleme-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:8px 14px; padding:12px 20px; background:var(--paper); border-bottom:1px solid var(--line);}
+.sd-esleme-grid label{display:flex; flex-direction:column; gap:3px; font-size:11px;
+  font-weight:700; color:var(--muted);}
+.sd-esleme-grid select{padding:6px 8px; font:inherit; font-size:12.5px; color:var(--ink);
+  background:var(--white); border:1px solid var(--line); border-radius:8px;}
+
+@media (max-width:640px){
+  .sd-grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); padding:10px 12px;}
+  .sd-stat{padding:8px 12px;}
+  .sd-tablewrap{max-height:none;}
+  .sd-modal{max-height:calc(var(--oks-vh, 1vh) * 90);}
+}

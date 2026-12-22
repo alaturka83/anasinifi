@@ -1,0 +1,3326 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#101B33">
+<title>Öğretmen Paneli — Sınıf Listesi</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sınıf Listem">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --lacivert:#101B33; --lacivert-soft:#1E2D4F; --altin:#C9A227; --altin-soft:#FBF3DC;
+    --krem:#FBFAF6; --kagit:#F7F5EC; --kenar:#E2DFCB; --metin:#101B33; --soft:#6B7280;
+    --yesil:#2F7A6B; --yesil-bg:#E4F5F1; --kirmizi:#B3382C; --kirmizi-bg:#FDF0EE;
+    --erkek:#2F6FE0; --erkek-bg:#EAF1FE; --kiz:#D6389E; --kiz-bg:#FCEAF6;
+    --guvenli-alt: env(safe-area-inset-bottom, 0px);
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;font-family:'Inter',system-ui,sans-serif;background:var(--krem);color:var(--metin);
+    min-height:100vh;-webkit-tap-highlight-color:rgba(201,162,39,.15);
+  }
+  [hidden]{display:none !important;}
+  .wrap{max-width:1000px;margin:0 auto;padding:16px 16px 24px;}
+
+  .hero{
+    background:var(--lacivert);color:#fff;border-radius:16px;padding:18px 20px;margin-bottom:14px;
+    box-shadow:0 4px 16px rgba(16,27,51,.18);border-bottom:4px solid var(--altin);
+  }
+  .hero h1{margin:0 0 5px;font-family:Georgia,serif;font-size:1.25rem;}
+  .hero p{margin:0;color:rgba(255,255,255,.72);font-size:.82rem;font-weight:600;line-height:1.5;}
+
+  .card{background:#fff;border:1px solid var(--kenar);border-radius:16px;padding:16px;
+        box-shadow:0 1px 3px rgba(16,27,51,.06);margin-bottom:14px;}
+  label{display:block;font-weight:700;font-size:.82rem;margin-bottom:6px;}
+  select,input[type=password],input[type=text],input[type=search]{
+    width:100%;padding:13px 14px;font-size:16px;font-family:inherit;
+    border:1px solid var(--kenar);border-radius:12px;background:var(--kagit);color:var(--metin);
+    outline:none;transition:.15s;-webkit-appearance:none;appearance:none;
+  }
+  select{
+    background-image:linear-gradient(45deg,transparent 50%,var(--soft) 50%),linear-gradient(135deg,var(--soft) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 22px, calc(100% - 13px) 22px;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:38px;
+  }
+  select:focus,input:focus{border-color:var(--altin);box-shadow:0 0 0 3px var(--altin-soft);}
+  .alan{margin-bottom:12px;}
+  .hatirla{display:flex;align-items:center;gap:9px;font-size:.82rem;font-weight:600;color:var(--soft);margin:2px 0 14px;cursor:pointer;}
+  .hatirla input{width:19px;height:19px;accent-color:var(--altin);flex:none;}
+
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;font-weight:700;
+         padding:13px 18px;font-size:.92rem;transition:.15s;min-height:48px;}
+  .btn-ana{background:var(--lacivert);color:#fff;width:100%;box-shadow:0 2px 8px rgba(16,27,51,.22);}
+  .btn-ana:active{background:var(--lacivert-soft);}
+  .btn-ana:disabled{opacity:.55;cursor:not-allowed;}
+  .btn-sade{background:var(--kagit);color:var(--metin);border:1px solid var(--kenar);}
+  .btn-sade:active{background:var(--altin-soft);border-color:var(--altin);}
+  .btn-sade:disabled{opacity:.55;cursor:not-allowed;}
+  .btn-kucuk{min-height:38px;padding:8px 14px;font-size:.8rem;border-radius:10px;}
+
+  .msg{padding:12px 14px;border-radius:12px;font-size:.85rem;font-weight:600;margin-top:12px;line-height:1.5;}
+  .msg-err{background:var(--kirmizi-bg);color:var(--kirmizi);border:1px solid #F3C9C3;}
+  .msg-ok{background:var(--yesil-bg);color:var(--yesil);border:1px solid rgba(47,122,107,.25);}
+  .msg-bilgi{background:var(--kagit);color:var(--soft);border:1px solid var(--kenar);}
+
+  /* ---------- OKUL ŞERİDİ (giriş yapıldıktan sonra sayfanın başlığı) ----------
+     Üç bilgi satırının her biri TEK satırda kalır; sığmazsa üç nokta ile kısalır. */
+  .okul-serit{
+    display:flex;align-items:center;gap:12px;background:#1F4A37;color:#fff;
+    border-radius:16px;padding:12px 14px;margin-bottom:14px;
+    box-shadow:0 4px 16px rgba(16,27,51,.20);
+  }
+  .okul-serit .ok-logo{
+    width:52px;height:52px;border-radius:50%;overflow:hidden;flex:none;background:#16362A;
+    border:2px solid rgba(255,255,255,.38);display:flex;align-items:center;justify-content:center;font-size:1.5rem;
+  }
+  .okul-serit .ok-logo img{width:100%;height:100%;object-fit:cover;display:block;}
+  .okul-serit .ok-bilgi{flex:1;min-width:0;}
+  .okul-serit .ok-bilgi > div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .okul-serit .ok-ad{font-size:1rem;font-weight:800;line-height:1.25;}
+  .okul-serit .ok-sube{font-size:.84rem;font-weight:600;color:rgba(255,255,255,.86);margin-top:2px;line-height:1.35;}
+  .okul-serit .ok-say{font-size:.8rem;font-weight:600;color:rgba(255,255,255,.72);margin-top:1px;line-height:1.35;}
+  .okul-serit .ok-say .ozel{color:#F2D98F;}
+  .okul-serit .ok-btn{
+    background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;flex:none;
+    min-height:38px;padding:8px 14px;border-radius:10px;font-size:.82rem;
+  }
+  .okul-serit .ok-btn:active{background:rgba(255,255,255,.16);}
+  .okul-serit .ok-btn .simge{display:none;font-size:1.05rem;line-height:1;}
+
+  .arac{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center;}
+  .segment{display:flex;background:var(--kagit);border:1px solid var(--kenar);border-radius:12px;padding:3px;flex:none;}
+  .segment button{background:none;color:var(--soft);min-height:40px;padding:8px 16px;font-size:.85rem;border-radius:9px;}
+  .segment button.aktif{background:var(--lacivert);color:#fff;}
+  .ara-kutu{flex:1;min-width:180px;}
+  .ara-kutu input{padding-top:11px;padding-bottom:11px;}
+
+  /* ---------- LİSTE: yalnızca ad — dokununca detay penceresi açılır ---------- */
+  .ogr-liste{display:flex;flex-direction:column;gap:8px;}
+  .ogr-satir{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--kenar);
+            border-radius:14px;padding:4px 6px 4px 10px;box-shadow:0 1px 2px rgba(16,27,51,.05);}
+  /* Not: bu satır bilerek <button> DEĞİL <div role="button"> — bazı masaüstü
+     tarayıcılar <button> içindeki flex düzenini çökertip içeriği gizliyordu. */
+  .ogr-satir .ogr-ac{flex:1 1 auto;min-width:0;width:100%;display:flex;align-items:center;gap:10px;
+                    background:none;color:var(--metin);font-weight:700;
+                    padding:10px 4px;min-height:46px;text-align:left;border-radius:10px;
+                    cursor:pointer;-webkit-user-select:none;user-select:none;}
+  .ogr-satir .ogr-ac:hover{background:var(--kagit);}
+  .ogr-satir .ogr-ac:active{background:var(--altin-soft);}
+  .ogr-satir .ogr-ac:focus-visible{outline:2px solid var(--altin);outline-offset:2px;}
+  .ogr-satir .isim{font-size:1rem;font-weight:800;line-height:1.25;flex:1;min-width:0;
+                  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ogr-satir .ok{color:var(--soft);font-size:1.15rem;font-weight:800;flex:none;padding-right:2px;}
+  .no-rozet{min-width:26px;height:26px;line-height:24px;text-align:center;background:var(--lacivert);color:#fff;
+            border:1px solid var(--altin);border-radius:999px;font-size:.72rem;font-weight:800;padding:0 7px;flex:none;}
+  .cins-nokta{width:9px;height:9px;border-radius:50%;flex:none;}
+  .ara-mini{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;
+            border-radius:12px;background:var(--yesil-bg);color:var(--yesil);text-decoration:none;
+            border:1px solid rgba(47,122,107,.25);font-size:1.05rem;}
+  .ara-mini:active{background:#CFEDE6;}
+  .ara-mini.yok{background:var(--kagit);color:#C7CAD0;border-color:var(--kenar);pointer-events:none;}
+  .satir{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:4px 0;font-size:.88rem;}
+  .satir .et{font-size:.68rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);flex:none;}
+  .satir .dg{text-align:right;font-weight:600;word-break:break-word;}
+  .satir a{color:var(--erkek);font-weight:700;text-decoration:none;}
+  .ozel-etiket{display:inline-block;background:var(--altin-soft);color:#946B00;border-radius:6px;padding:1px 7px;font-weight:700;}
+
+  /* ---------- ÖĞRENCİ DETAY PENCERESİ ---------- */
+  body.modal-acik{overflow:hidden;}
+  .fon{position:fixed;inset:0;z-index:60;background:rgba(16,27,51,.48);
+       display:flex;align-items:center;justify-content:center;padding:14px;}
+  .modal{width:100%;max-width:440px;max-height:88vh;overflow:auto;background:var(--krem);
+         border:1px solid var(--kenar);border-radius:18px;box-shadow:0 18px 44px rgba(16,27,51,.34);
+         display:flex;flex-direction:column;-webkit-overflow-scrolling:touch;}
+  .modal-bas{display:flex;align-items:center;gap:11px;padding:13px 13px 12px;background:var(--lacivert);color:#fff;
+             border-bottom:3px solid var(--altin);border-radius:17px 17px 0 0;position:sticky;top:0;z-index:2;}
+  .modal-bas .bas-ad{font-family:Georgia,serif;font-size:1.04rem;font-weight:700;line-height:1.25;word-break:break-word;}
+  .modal-bas .bas-alt{font-size:.75rem;color:rgba(255,255,255,.74);font-weight:600;margin-top:2px;}
+  .m-foto{width:62px;height:74px;border-radius:10px;overflow:hidden;flex:none;border:2px solid var(--altin);
+          background:var(--lacivert-soft);display:flex;align-items:center;justify-content:center;font-size:1.6rem;}
+  .m-foto img{width:100%;height:100%;object-fit:cover;display:block;}
+  .foto-bekle{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.28);
+              border-top-color:#fff;animation:don .8s linear infinite;}
+  @keyframes don{to{transform:rotate(360deg);}}
+  .kapat{background:rgba(255,255,255,.14);color:#fff;width:36px;min-height:36px;padding:0;border-radius:10px;flex:none;font-size:.95rem;}
+  .modal-govde{padding:13px 13px 4px;}
+  .modal-alt{padding:9px 13px 14px;position:sticky;bottom:0;background:var(--krem);border-top:1px solid var(--kenar);}
+  .d-kutu{background:#fff;border:1px solid var(--kenar);border-radius:14px;padding:10px 12px;margin-bottom:10px;}
+  .tel-kutu{border-left:4px solid var(--altin);}
+  .tel-ust{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .tel-num{font-size:1.12rem;font-weight:800;letter-spacing:.02em;}
+  .tel-duzen{display:flex;gap:8px;margin-top:9px;}
+  .tel-duzen input{flex:1;}
+  .btn-ara{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;
+           background:var(--yesil);color:#fff;border-radius:14px;font-weight:800;font-size:1rem;
+           text-decoration:none;box-shadow:0 2px 10px rgba(47,122,107,.28);}
+  .btn-ara:active{background:#276558;}
+  .btn-ara.pasif{background:#C9CCD2;box-shadow:none;pointer-events:none;}
+  .salt-not{font-size:.74rem;color:var(--soft);font-weight:600;line-height:1.5;text-align:center;padding:0 4px 10px;}
+
+  /* ---------- "ANA EKRANA EKLE" ŞERİDİ ---------- */
+  .kur-serit{
+    display:flex;align-items:center;gap:11px;background:#EAF1FE;border:1px solid #CFE0FB;
+    border-radius:14px;padding:11px 12px;margin-bottom:12px;
+  }
+  .kur-serit .kur-ikon{font-size:1.3rem;flex:none;}
+  .kur-serit .kur-yazi{flex:1;min-width:0;font-size:.78rem;font-weight:600;color:#1E3A8A;line-height:1.45;}
+  .kur-serit .kur-btn{background:var(--erkek);color:#fff;min-height:38px;padding:8px 15px;font-size:.82rem;flex:none;}
+  .kur-serit .kur-kapat{background:none;color:#6B7B99;min-height:32px;width:28px;padding:0;font-size:.85rem;flex:none;}
+  .kur-link{display:inline-block;margin-bottom:8px;color:var(--erkek);font-weight:700;
+            text-decoration:none;font-size:.78rem;padding:6px 12px;border-radius:9px;
+            background:var(--erkek-bg);border:1px solid #CFE0FB;}
+  .kur-link:active{background:#DCE8FD;}
+  .kur-adim{margin:0 0 12px;padding-left:20px;}
+  .kur-adim li{font-size:.86rem;line-height:1.6;margin-bottom:7px;}
+
+  /* ---------- YÖNETİCİYE MESAJ ---------- */
+  .btn-ileti{
+    width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;
+    background:#EEF2FF;color:#3730A3;border:1px solid #C7D2FE;min-height:48px;
+  }
+  .btn-ileti:active{background:#E0E7FF;}
+  .m-simge{width:44px;height:44px;border-radius:12px;flex:none;background:rgba(255,255,255,.14);
+           display:flex;align-items:center;justify-content:center;font-size:1.3rem;}
+  #iletiMetin{
+    width:100%;min-height:150px;resize:vertical;padding:12px 13px;font-size:16px;font-family:inherit;
+    line-height:1.5;border:1px solid var(--kenar);border-radius:12px;background:var(--kagit);
+    color:var(--metin);outline:none;-webkit-appearance:none;appearance:none;
+  }
+  #iletiMetin:focus{border-color:#818CF8;box-shadow:0 0 0 3px #E0E7FF;background:#fff;}
+  .ileti-sayac{text-align:right;font-size:.72rem;font-weight:700;color:var(--soft);margin-top:6px;}
+  .gec-baslik{font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);
+              margin:4px 2px 8px;display:flex;align-items:center;gap:8px;}
+  .gec-kart{background:#fff;border:1px solid var(--kenar);border-radius:12px;padding:10px 12px;margin-bottom:9px;}
+  .gec-kart.yeni{border-color:#C7D2FE;box-shadow:0 0 0 2px #EEF2FF;}
+  .gec-ust{display:flex;align-items:baseline;gap:8px;margin-bottom:5px;}
+  .gec-tarih{font-size:.7rem;font-weight:700;color:var(--soft);margin-left:auto;white-space:nowrap;}
+  .gec-metin{font-size:.85rem;line-height:1.55;white-space:pre-wrap;word-break:break-word;margin:0;}
+  .gec-cevap{background:var(--altin-soft);border-left:3px solid var(--altin);border-radius:0 10px 10px 0;
+             padding:8px 11px;margin-top:9px;}
+  .gec-cevap .et2{font-size:.68rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#946B00;
+                  display:flex;gap:8px;align-items:center;margin-bottom:4px;}
+  .gec-bekle{font-size:.72rem;font-weight:700;color:var(--soft);margin-top:7px;}
+  .gec-sil{background:none;color:var(--soft);min-height:30px;width:30px;padding:0;flex:none;
+           border-radius:8px;font-size:.8rem;}
+  .gec-sil:active{background:var(--kirmizi-bg);color:var(--kirmizi);}
+  .gec-baslik .gec-temizle{margin-left:auto;background:none;color:var(--kirmizi);min-height:28px;
+                           padding:4px 9px;font-size:.7rem;font-weight:800;border-radius:8px;
+                           text-transform:none;letter-spacing:0;}
+  .gec-baslik .gec-temizle:active{background:var(--kirmizi-bg);}
+  .gec-baslik::after{content:'';flex:1;height:1px;background:var(--kenar);order:-1;}
+  /* ---------- İLETİ MERKEZİ SEKMELERİ ---------- */
+  .ileti-sekmeler{display:flex;gap:5px;background:var(--kagit);border:1px solid var(--kenar);
+    border-radius:12px;padding:4px;margin-bottom:12px;}
+  .ileti-sekme{position:relative;flex:1;min-width:0;background:none;border:none;cursor:pointer;
+    font-family:inherit;font-size:.72rem;font-weight:800;color:var(--soft);min-height:44px;
+    padding:8px 6px;border-radius:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ileti-sekme.aktif{background:#312E81;color:#fff;box-shadow:0 2px 6px rgba(49,46,129,.26);}
+  .sekme-rozet{position:absolute;top:2px;right:3px;display:inline-flex;align-items:center;
+    justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;
+    background:var(--kirmizi);color:#fff;font-size:.58rem;font-weight:800;
+    box-shadow:0 0 0 2px var(--kagit);}
+  .ileti-sekme.aktif .sekme-rozet{background:#fff;color:#312E81;box-shadow:0 0 0 2px #312E81;}
+  .ileti-pane{display:none;}
+  .ileti-pane.aktif{display:block;}
+  .pane-bos{font-size:.8rem;color:var(--soft);line-height:1.6;text-align:center;
+    background:var(--kagit);border:1px dashed var(--kenar);border-radius:12px;padding:20px 16px;}
+
+  /* ---------- İDAREDEN GELEN YAZIŞMA VE CEVAP KUTUSU ---------- */
+  .gec-kart.idareden{background:#EEF2FF;border-color:#C7D2FE;}
+  .gec-kart.idareden .et{color:#3730A3;}
+  .gec-cevapla{margin-top:9px;}
+  .btn-cevapla{width:100%;min-height:44px;background:#312E81;color:#fff;border:none;border-radius:11px;
+    font-family:inherit;font-size:.84rem;font-weight:800;cursor:pointer;}
+  .cevap-alan{width:100%;min-height:84px;resize:vertical;padding:10px 12px;font-size:16px;
+    font-family:inherit;line-height:1.5;border:1.5px solid #C7D2FE;border-radius:11px;background:#fff;
+    color:var(--metin);outline:none;-webkit-appearance:none;appearance:none;}
+  .cevap-alan:focus{border-color:#6366F1;box-shadow:0 0 0 3px #E0E7FF;}
+  .cevap-dugmeler{display:flex;gap:8px;margin-top:8px;}
+  .cevap-dugmeler button{flex:1;min-height:42px;border:none;border-radius:11px;cursor:pointer;
+    font-family:inherit;font-size:.82rem;font-weight:800;}
+  .btn-cevap-gonder{background:#312E81;color:#fff;}
+  .btn-cevap-gonder:disabled{background:#C9CCD2;cursor:not-allowed;}
+  .btn-cevap-vazgec{background:#E5E7EB;color:var(--soft);}
+  .cevap-msg{font-size:.74rem;font-weight:700;margin-top:6px;color:var(--kirmizi);}
+
+  /* ---------- DUYURULAR ---------- */
+  .duyuru-kart{background:#fff;border:1px solid var(--kenar);border-left:4px solid #6366F1;
+    border-radius:12px;padding:11px 13px;margin-bottom:9px;}
+  .duyuru-kart.guncelleme{border-left-color:var(--yesil);}
+  .duyuru-kart.onemli{border-left-color:var(--kirmizi);}
+  .duyuru-kart.yeni{box-shadow:0 0 0 2px #EEF2FF;}
+  .duyuru-ust{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+  .duyuru-rozet{padding:3px 9px;border-radius:999px;font-size:.58rem;font-weight:800;
+    letter-spacing:.05em;color:#fff;background:#6366F1;white-space:nowrap;}
+  .duyuru-rozet.guncelleme{background:var(--yesil);}
+  .duyuru-rozet.onemli{background:var(--kirmizi);}
+  .duyuru-baslik{font-family:Georgia,serif;font-size:.96rem;font-weight:700;color:var(--metin);
+    line-height:1.3;flex:1;min-width:110px;}
+  .duyuru-tarih{width:100%;font-size:.7rem;font-weight:700;color:var(--soft);}
+  .duyuru-metin{font-size:.85rem;line-height:1.55;white-space:pre-wrap;word-break:break-word;margin:0;}
+
+  /* Duyuru penceresi */
+  .duyuru-govde-metin{background:var(--kagit);border:1px solid var(--kenar);border-radius:13px;
+    padding:13px 14px;font-size:.9rem;line-height:1.65;white-space:pre-wrap;word-break:break-word;
+    max-height:44vh;overflow-y:auto;}
+  .duyuru-sayac{font-size:.74rem;font-weight:700;color:var(--soft);text-align:center;margin-top:10px;}
+
+  /* ---------- SINIF LİSTESİ DEĞİŞİKLİK KARTLARI ---------- */
+  .deg-kart{position:relative;background:#fff;border:1px solid #F0D9D4;border-radius:14px;
+    padding:12px 13px 12px 16px;margin-bottom:10px;overflow:hidden;}
+  .deg-kart::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--kirmizi);}
+  .deg-kart.yeni{border-color:#BEE3D8;}
+  .deg-kart.yeni::before{background:var(--yesil);}
+  .deg-kart.tasindi{border-color:#DCD3EC;}
+  .deg-kart.tasindi::before{background:#5B44A0;}
+  .deg-kart.yedek{border-color:#F2E0B8;}
+  .deg-kart.yedek::before{background:var(--altin);}
+  .deg-ust{display:flex;align-items:center;gap:11px;}
+  .deg-madalyon{flex:none;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;
+    justify-content:center;font-weight:800;font-size:.9rem;background:var(--kirmizi-bg);
+    color:var(--kirmizi);border:1.5px solid #F0D9D4;}
+  .deg-kart.yeni .deg-madalyon{background:var(--yesil-bg);color:var(--yesil);border-color:#BEE3D8;}
+  .deg-kart.tasindi .deg-madalyon{background:#F1ECFA;color:#4C3789;border-color:#DCD0F2;}
+  .deg-kart.yedek .deg-madalyon{background:var(--altin-soft);color:#946B00;border-color:#F2E0B8;}
+  .deg-kim{flex:1;min-width:0;}
+  .deg-ad{font-family:Georgia,serif;font-size:1.08rem;font-weight:700;line-height:1.25;
+    word-break:break-word;}
+  .deg-no{display:inline-block;margin-top:5px;padding:2px 9px;border-radius:999px;background:#EEF0F4;
+    font-size:.68rem;font-weight:800;color:var(--soft);}
+  .deg-rozet{flex:none;align-self:flex-start;padding:5px 10px;border-radius:999px;color:#fff;
+    font-size:.6rem;font-weight:800;letter-spacing:.05em;white-space:nowrap;background:var(--kirmizi);}
+  .deg-rozet.yeni{background:var(--yesil);}
+  .deg-rozet.tasindi{background:#5B44A0;}
+  .deg-rozet.yedek{background:#946B00;}
+  .deg-aciklama{margin-top:11px;padding-top:10px;border-top:1px dashed var(--kenar);
+    font-size:.84rem;font-weight:500;color:var(--soft);line-height:1.55;}
+  .deg-aciklama b{font-weight:800;color:var(--metin);}
+  .deg-tarih{font-size:.72rem;font-weight:700;color:var(--soft);margin-top:7px;}
+  @media (max-width:360px){
+    .deg-madalyon{width:36px;height:36px;border-radius:11px;font-size:.8rem;}
+    .deg-ad{font-size:1rem;}
+    .ileti-sekme{font-size:.66rem;}
+  }
+
+  .ileti-rozet{background:#B3382C;color:#fff;font-size:.66rem;font-weight:800;border-radius:999px;
+               padding:2px 6px;margin-left:4px;}
+  @keyframes rozetVur{0%,100%{transform:scale(1);}30%{transform:scale(1.35);}60%{transform:scale(1);}}
+  .ileti-rozet.vur{animation:rozetVur .6s ease-in-out 2;}
+
+  /* Yeni cevap geldiğinde ekranın altında beliren bildirim */
+  .bildirim{
+    position:fixed;left:12px;right:12px;bottom:calc(14px + var(--guvenli-alt));z-index:70;
+    display:flex;align-items:center;gap:11px;max-width:520px;margin:0 auto;
+    background:var(--lacivert);color:#fff;border-radius:14px;padding:12px 14px;
+    border-left:4px solid var(--altin);box-shadow:0 8px 26px rgba(16,27,51,.32);
+    cursor:pointer;animation:bildirimGel .25s ease-out;
+  }
+  @keyframes bildirimGel{from{transform:translateY(16px);opacity:0;}to{transform:none;opacity:1;}}
+  .bildirim .bd-ikon{font-size:1.3rem;flex:none;}
+  .bildirim .bd-yazi{flex:1;min-width:0;font-size:.84rem;font-weight:700;line-height:1.4;}
+  .bildirim .bd-yazi span{display:block;font-size:.74rem;font-weight:600;color:rgba(255,255,255,.72);margin-top:2px;}
+  .bildirim .bd-kapat{background:rgba(255,255,255,.14);color:#fff;min-height:32px;width:32px;padding:0;
+                      border-radius:9px;flex:none;font-size:.8rem;}
+  .btn-gonder{
+    display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;
+    background:#3730A3;color:#fff;border-radius:14px;font-weight:800;font-size:1rem;
+    box-shadow:0 2px 10px rgba(55,48,163,.28);
+  }
+  .btn-gonder:active{background:#312E81;}
+  .btn-gonder:disabled{background:#C9CCD2;box-shadow:none;cursor:not-allowed;}
+
+  /* ---------- DOĞUM GÜNLERİ ---------- */
+  /* İki hızlı düğme her ekranda YAN YANA durur; dar ekranda yazı küçülür. */
+  .hizli-cubuk{display:flex;gap:8px;flex-wrap:nowrap;margin-bottom:12px;}
+  .hizli-cubuk button{flex:1 1 0;min-width:0;margin:0;white-space:nowrap;
+                      overflow:hidden;text-overflow:ellipsis;padding-left:8px;padding-right:8px;}
+  .btn-dogum{
+    display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;
+    background:linear-gradient(135deg,#FDE68A,#F6C445);color:#78350F;border:1px solid #EBBD52;
+    box-shadow:0 2px 10px rgba(214,161,29,.22);
+  }
+  .btn-dogum:active{background:linear-gradient(135deg,#F6C445,#E8B02F);}
+  .dg-nokta{flex:none;font-size:.95rem;line-height:1;}
+
+  /* Mobilde çıktı menüsünü açan simge düğmesi (masaüstünde gizli) */
+  .cikti-btn{display:none;align-items:center;justify-content:center;
+             flex:0 0 54px !important;padding:0 !important;font-size:1.25rem;
+             background:var(--lacivert);color:#fff;border:1px solid var(--lacivert);
+             box-shadow:0 2px 8px rgba(16,27,51,.22);}
+  .cikti-btn:active{background:var(--lacivert-soft);}
+  .sayfa-btn{display:flex;align-items:center;gap:11px;width:100%;min-height:54px;margin-bottom:9px;
+             background:#fff;border:1px solid var(--kenar);border-radius:14px;
+             padding:12px 14px;font-size:.95rem;text-align:left;color:var(--metin);}
+  .sayfa-btn:active{background:var(--altin-soft);border-color:var(--altin);}
+
+  /* ---- Rehbere Kaydet (vCard) ----
+     Sabit başlık + kayan liste + sabit alt bölüm: telefonda liste uzasa da
+     "Rehbere Kaydet" düğmesi her zaman ekranda kalır. */
+  .rehber-modal{display:flex;flex-direction:column;padding:0;overflow:hidden;}
+  .rehber-modal .modal-govde{padding:0;display:flex;flex-direction:column;min-height:0;flex:1 1 auto;}
+  .vc-help{margin:11px 13px 0;background:#fff;border:1px solid var(--kenar);border-radius:14px;
+    padding:11px 13px;font-size:.76rem;line-height:1.6;color:var(--metin);overflow-y:auto;flex:1 1 auto;min-height:0;}
+  .vc-help p{margin:0 0 8px;} .vc-help p:last-of-type{margin-bottom:0;}
+  .vc-help b{color:var(--yesil);}
+  .vc-help-uyari{color:#6B5326;background:var(--altin-soft);border-radius:10px;padding:8px 10px;}
+  .vc-sifirla{background:none;border:none;color:var(--kirmizi);font-size:.74rem;font-weight:800;
+    text-decoration:underline;cursor:pointer;padding:8px 0 0;font-family:inherit;min-height:0;}
+  .rehber-modal.yardim-acik .vc-cubuk,
+  .rehber-modal.yardim-acik .vc-liste{display:none;}
+
+  .vc-cubuk{flex:none;padding:11px 13px 8px;display:flex;gap:6px;}
+  .vc-chip{flex:1 1 0;min-width:0;background:#fff;border:1px solid var(--kenar);color:var(--soft);
+    border-radius:99px;padding:7px 6px;font-size:.74rem;font-weight:800;cursor:pointer;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit;min-height:36px;transition:.15s;}
+  .vc-chip:active{transform:scale(.96);}
+  .vc-chip.secili{background:var(--yesil-bg);border-color:var(--yesil);color:var(--yesil);}
+  .kapat.secili{background:#fff;color:var(--lacivert);}
+
+  .vc-liste{flex:1 1 auto;min-height:110px;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    display:flex;flex-direction:column;gap:6px;padding:0 13px 12px;}
+  .vc-satir{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--kenar);
+    border-radius:13px;padding:9px 11px;cursor:pointer;transition:.15s;}
+  .vc-satir.secili{background:var(--yesil-bg);border-color:rgba(47,122,107,.45);}
+  .vc-satir.pasif{opacity:.55;cursor:not-allowed;background:var(--kagit);}
+  .vc-satir input[type="checkbox"]{width:21px;height:21px;accent-color:var(--yesil);flex:none;margin:0;}
+  .vc-bilgi{display:block;flex:1;min-width:0;}
+  .vc-ad{display:block;font-weight:800;font-size:.87rem;color:var(--metin);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .vc-rozet{flex:none;font-size:.59rem;font-weight:900;padding:3px 7px;border-radius:99px;
+    letter-spacing:.03em;text-transform:uppercase;}
+  .vc-rozet.yeni{background:var(--yesil);color:#fff;}
+  .vc-rozet.degisti{background:var(--altin);color:#fff;}
+  .vc-rozet.kayitli{background:#EEF0F2;color:var(--soft);}
+  .vc-rozet.yok{background:var(--kirmizi-bg);color:var(--kirmizi);}
+
+  .vc-taban{flex:none;padding:9px 13px 13px;border-top:1px solid var(--kenar);background:var(--krem);}
+  .vc-taban-satir{display:flex;align-items:center;gap:7px;}
+  .vc-taban-etiket{flex:none;font-size:.67rem;font-weight:800;color:var(--soft);
+    text-transform:uppercase;letter-spacing:.05em;}
+  .vc-taban-satir select{flex:1;min-width:0;margin:0;padding:8px 9px;font-size:.79rem;font-weight:700;
+    min-height:38px;border:1px solid var(--kenar);border-radius:10px;background:#fff;
+    color:var(--metin);font-family:inherit;}
+  .vc-sayi{flex:none;min-width:26px;text-align:center;font-size:.75rem;font-weight:900;color:#fff;
+    background:var(--yesil);border-radius:99px;padding:4px 8px;}
+  .vc-kaydet{margin-top:8px;width:100%;min-height:46px;font-size:.93rem;}
+  .vc-kaydet:disabled{opacity:.55;cursor:not-allowed;}
+  .btn-rehber-tek{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
+    background:var(--yesil-bg);color:var(--yesil);border:1px solid rgba(47,122,107,.35);
+    border-radius:13px;padding:11px;font-weight:800;font-size:.87rem;cursor:pointer;
+    margin-top:9px;min-height:44px;font-family:inherit;}
+  .btn-rehber-tek:disabled{opacity:.6;cursor:not-allowed;}
+  .sayfa-btn .sb-ikon{font-size:1.25rem;flex:none;width:26px;text-align:center;}
+  .sayfa-btn .sb-alt{display:block;font-size:.72rem;font-weight:600;color:var(--soft);margin-top:2px;}
+
+  .dg-satir{
+    display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--kenar);
+    border-left:4px solid #F0B429;border-radius:12px;padding:11px 12px;margin-bottom:9px;cursor:pointer;
+  }
+  .dg-satir:active{background:#FEF6E1;}
+  .dg-bilgi{flex:1;min-width:0;}
+  .dg-ad{font-size:.98rem;font-weight:800;line-height:1.25;word-break:break-word;}
+  .dg-detay{font-size:.75rem;font-weight:600;color:var(--soft);margin-top:2px;}
+  .dg-rozet{flex:none;background:#F0B429;color:#fff;font-size:.72rem;font-weight:800;
+            padding:5px 10px;border-radius:999px;white-space:nowrap;}
+  .dg-rozet.bugun{background:#B3382C;}
+  .dg-rozet.uzak{background:var(--kagit);color:var(--soft);border:1px solid var(--kenar);}
+  .dg-baslik{font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+             color:var(--soft);margin:14px 2px 7px;display:flex;align-items:center;gap:8px;}
+  .dg-baslik:first-child{margin-top:0;}
+  .dg-baslik::after{content:'';flex:1;height:1px;background:var(--kenar);}
+  .dg-baslik.hafta{color:#946B00;}
+  .dg-baslik.hafta::after{background:#EBD9A6;}
+
+  .modal.kutlama{
+    max-width:400px;padding:24px 18px 18px;text-align:center;
+    background:linear-gradient(180deg,#FFF8E6 0%,var(--krem) 60%);border:2px solid var(--altin);
+  }
+  .kutlama-ikon{font-size:2.9rem;line-height:1;animation:zipla 1s infinite alternate;}
+  @keyframes zipla{from{transform:translateY(0);}to{transform:translateY(-9px);}}
+  .kutlama-baslik{font-family:Georgia,serif;font-size:1.35rem;font-weight:700;color:#92400E;margin-top:10px;}
+  .kutlama-alt{font-size:.84rem;font-weight:600;color:#78350F;margin:5px 0 16px;line-height:1.5;}
+  .kutlama-kart{background:#fff;border:1px solid #EBD9A6;border-radius:14px;padding:13px 12px;margin-bottom:11px;}
+  .kutlama-ad{font-size:1.14rem;font-weight:800;line-height:1.3;word-break:break-word;}
+  .kutlama-not{font-size:.78rem;font-weight:600;color:var(--soft);margin-top:3px;}
+  .kutlama-kart .btn-ara{margin-top:11px;min-height:46px;font-size:.92rem;}
+  .foto-kart{cursor:pointer;}
+
+  .foto-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;}
+  .foto-kart{border:1px solid var(--kenar);border-radius:12px;background:#fff;overflow:hidden;
+             box-shadow:0 1px 2px rgba(16,27,51,.05);position:relative;}
+  .foto-kart .cizgi{height:4px;}
+  .foto-kart .kutu{aspect-ratio:3/4;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+  .foto-kart .kutu img{width:100%;height:100%;object-fit:cover;display:block;}
+  .foto-kart .yok{font-size:2rem;}
+  .foto-kart .ad{font-size:.74rem;font-weight:700;text-align:center;padding:6px 5px 8px;line-height:1.2;}
+  .foto-kart .sira{position:absolute;top:9px;left:6px;min-width:20px;height:20px;line-height:19px;text-align:center;
+                   background:var(--lacivert);color:#fff;border:1px solid var(--altin);border-radius:999px;
+                   font-size:.63rem;font-weight:800;padding:0 5px;}
+
+  .bos{text-align:center;color:var(--soft);font-weight:600;padding:34px 12px;font-size:.9rem;}
+  .iskelet{height:74px;border-radius:14px;background:linear-gradient(90deg,#F1EFE6 25%,#F8F6EF 50%,#F1EFE6 75%);
+           background-size:200% 100%;animation:kay 1.2s infinite;margin-bottom:10px;}
+  @keyframes kay{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+
+  .cikti-cubuk{display:flex;gap:9px;margin-bottom:14px;}
+  .cikti-cubuk button{flex:1;}
+  footer{text-align:center;color:var(--soft);font-size:.74rem;padding:16px 4px 4px;line-height:1.6;}
+
+  @media (max-width: 720px){
+    .wrap{padding:12px 12px 16px;}
+    /* Dar ekranda şerit sıkışır: logo küçülür, düğme yalnızca simgeye iner —
+       amaç üç bilgi satırının da tek satırda kalması. */
+    .okul-serit{gap:10px;padding:11px 12px;}
+    .okul-serit .ok-logo{width:46px;height:46px;font-size:1.3rem;}
+    .okul-serit .ok-ad{font-size:.92rem;}
+    .okul-serit .ok-sube{font-size:.76rem;}
+    .okul-serit .ok-say{font-size:.72rem;}
+    .okul-serit .ok-btn{min-height:38px;width:38px;padding:0;display:flex;align-items:center;justify-content:center;}
+    .okul-serit .ok-btn .yazi{display:none;}
+    .okul-serit .ok-btn .simge{display:block;}
+    .hero{padding:15px 16px;border-radius:14px;}
+    .hero h1{font-size:1.1rem;}
+
+    .hizli-cubuk{gap:7px;}
+    .hizli-cubuk button{font-size:.78rem;min-height:46px;gap:4px;padding-left:6px;padding-right:6px;}
+    .hizli-cubuk .genis{display:none;}   /* "Yöneticiye" gibi uzun ekler dar ekranda gizlenir */
+    .cikti-btn{display:flex;}             /* çıktılar tek simgeye iner, sayfa dibi boşalır */
+
+    /* Alttaki sabit çıktı çubuğu mobilde yok: yerini "⤓" düğmesi ve çıktı sayfası aldı */
+    .cikti-cubuk{display:none !important;}
+    body.cubuk-acik{padding-bottom:0;}
+
+    /* Sekme + arama tek satırda ve kaydırırken ekranın üstünde yapışık kalır */
+    .arac{position:sticky;top:0;z-index:30;flex-wrap:nowrap;gap:8px;
+          background:var(--krem);padding:8px 0;margin:0 0 10px;}
+    .segment{width:auto;flex:none;}
+    .segment button{flex:none;padding:9px 13px;font-size:.8rem;min-height:42px;}
+    .ara-kutu{flex:1;min-width:0;}
+    .ara-kutu input{padding:10px 12px;}
+
+    /* Pencereler alttan açılan "sayfa" (bottom sheet) biçiminde: başparmakla erişilebilir */
+    .fon{align-items:flex-end;padding:0;}
+    .modal{max-width:none;max-height:92vh;border-radius:20px 20px 0 0;
+           animation:sayfaAc .2s ease-out;}
+    .modal-bas{border-radius:20px 20px 0 0;padding-top:18px;}
+    .modal-bas::before{content:'';position:absolute;top:7px;left:50%;transform:translateX(-50%);
+                       width:38px;height:4px;border-radius:99px;background:rgba(255,255,255,.4);}
+    .modal-alt{padding-bottom:calc(14px + var(--guvenli-alt));}
+    .modal.kutlama{border-radius:20px 20px 0 0;padding-bottom:calc(18px + var(--guvenli-alt));}
+  }
+  @keyframes sayfaAc{from{transform:translateY(26px);}to{transform:none;}}
+
+  /* =====================================================================
+     YAZDIRMA — kenar boşluğu sıfır: tarayıcının kendi üstbilgi/altbilgisi
+     (tarih, sayfa adı) o boşluğa basıldığı için hiç yazdırılmaz.
+     ===================================================================== */
+  #printArea{display:none;}
+  @media print{
+    @page{ size:A4 portrait; margin:0; }
+    html,body{background:#fff !important;}
+    body.cubuk-acik{padding-bottom:0 !important;}
+    *{ -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+    .wrap{max-width:none;padding:0;margin:0;}
+    .wrap > *:not(#printArea){display:none !important;}
+    .cikti-cubuk{display:none !important;}
+    #printArea{display:block !important;}
+  }
+  .print-sayfa{width:210mm;height:296mm;padding:6mm;box-sizing:border-box;overflow:hidden;
+               page-break-inside:avoid;break-inside:avoid;}
+  .print-sayfa.kesme{page-break-after:always;break-after:page;}
+  .print-liste{padding:6mm 6mm 0;}
+  .print-liste table{width:100%;border-collapse:collapse;font-size:11px;}
+  .print-liste thead{display:table-header-group;}
+  .print-liste tfoot{display:table-footer-group;}
+  .print-liste tr{page-break-inside:avoid;break-inside:avoid;}
+  .print-liste tr.bosluk td{height:6mm;border:none !important;background:none !important;padding:0;}
+  .print-liste tfoot td{height:8mm;border:none !important;background:none !important;padding:0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero" id="hero">
+    <h1>Öğretmen Paneli</h1>
+    <p>Şubenizi seçin ve size verilen kodu girin — yalnızca kendi sınıfınızın listesini görürsünüz.</p>
+  </div>
+
+  <div class="card" id="girisKart">
+    <div class="alan">
+      <label for="subeSelect">Şube</label>
+      <select id="subeSelect"><option value="">Yükleniyor…</option></select>
+    </div>
+    <div class="alan">
+      <label for="kodInput">Sınıf Kodu</label>
+      <input type="password" id="kodInput" placeholder="Size verilen kodu girin"
+             autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    </div>
+    <label class="hatirla"><input type="checkbox" id="hatirlaChk" checked> Bu cihazda hatırla</label>
+    <button class="btn-ana" id="acBtn">Listeyi Görüntüle</button>
+    <div id="formMsg"></div>
+  </div>
+
+  <div class="kur-serit" id="kurSerit" hidden>
+    <span class="kur-ikon" aria-hidden="true">📲</span>
+    <div class="kur-yazi">Bu paneli telefonunuza uygulama gibi ekleyin — her seferinde bağlantı aramanıza gerek kalmaz.</div>
+    <button class="kur-btn" id="kurBtn">Ekle</button>
+    <button class="kur-kapat" id="kurKapatBtn" aria-label="Kapat">✕</button>
+  </div>
+
+  <div class="okul-serit" id="subeSerit" hidden>
+    <div class="ok-logo" id="seritLogo">🏫</div>
+    <div class="ok-bilgi">
+      <div class="ok-ad" id="seritKurum"></div>
+      <div class="ok-sube" id="seritAd"></div>
+      <div class="ok-say" id="seritSayi"></div>
+    </div>
+    <button class="ok-btn" id="degistirBtn" aria-label="Şubeyi değiştir" title="Şubeyi değiştir"><span class="yazi">Değiştir</span><span class="simge" aria-hidden="true">⇄</span></button>
+  </div>
+
+  <div id="sonucAlan" hidden>
+
+    <div class="hizli-cubuk">
+      <button class="btn-dogum" id="dogumBtn" hidden>🎂&nbsp;Doğum Günleri</button>
+      <button class="btn-ileti" id="iletiBtn">✉️&nbsp;<span class="genis">Yöneticiye&nbsp;</span>Mesaj</button>
+      <button class="cikti-btn" id="ciktiBtn" aria-label="Yazdır ve çıktı seçenekleri" title="Yazdır ve çıktı seçenekleri">🖨️</button>
+    </div>
+
+    <div class="cikti-cubuk" id="ciktiCubuk">
+      <button class="btn-sade" id="excelBtn">Excel</button>
+      <button class="btn-sade" id="yazdirBtn">Yazdır</button>
+      <button class="btn-sade" id="fotoYazdirBtn">Fotoğraflı</button>
+      <button class="btn-sade" id="numaraBtn">📋 Numaralar</button>
+    </div>
+
+    <div class="arac">
+      <div class="segment">
+        <button id="segListe" class="aktif">Liste</button>
+        <button id="segFoto">Fotoğraflar</button>
+      </div>
+      <div class="ara-kutu">
+        <input type="search" id="araInput" placeholder="Öğrenci ara…" enterkeyhint="search">
+      </div>
+    </div>
+
+    <div id="listeGorunum"></div>
+    <div id="fotoGorunum" hidden></div>
+  </div>
+
+  <footer>
+    <a href="#" class="kur-link" id="kurLink" hidden>📲 Bu paneli ana ekrana ekle</a>
+    <div>Bu sayfa görüntüleme amaçlıdır: kayıtlar bu ekrandan silinemez ve değiştirilemez —
+    yalnızca veli telefonu güncellenebilir.</div>
+  </footer>
+
+  <!-- Öğrenci detay penceresi -->
+  <!-- REHBERE KAYDET (vCard) -->
+  <div class="fon" id="rehberFon" hidden>
+    <div class="modal rehber-modal" role="dialog" aria-modal="true" aria-labelledby="rehberBaslik">
+      <div class="modal-bas">
+        <div class="m-simge">📇</div>
+        <div style="flex:1;min-width:0;">
+          <div class="bas-ad" id="rehberBaslik">Rehbere Kaydet</div>
+          <div class="bas-alt" id="vcOzet">—</div>
+        </div>
+        <button class="kapat" id="vcYardimBtn" aria-label="Bilgi" style="margin-right:6px;">ⓘ</button>
+        <button class="kapat" id="rehberKapatBtn" aria-label="Kapat">✕</button>
+      </div>
+
+      <div class="modal-govde">
+        <div class="vc-help" id="vcYardim" hidden>
+          <p><b>Nasıl çalışır?</b> Seçtiğiniz veliler tek bir kişi dosyasına yazılır. Telefonunuz
+          <b>“Tüm Kişileri Ekle”</b> diye sorduğunda onaylarsanız hepsi bir kerede rehbere eklenir.</p>
+          <p><b>iPhone:</b> Paylaşım ekranından <b>Kişiler</b>’i seçin. Dosya indiyse
+          <b>Dosyalar → İndirilenler</b> içinden dosyaya dokunun.</p>
+          <p><b>Android:</b> İndirme bildirimine dokunun; <b>Kişiler</b> içe aktarmayı sorunca onaylayın.</p>
+          <p>Aynı kişi iki kez eklenirse telefonunuzun <b>Kişileri Birleştir</b> özelliğini kullanın.</p>
+          <p class="vc-help-uyari">⚠️ Veli numaraları kişisel rehberinize eklenir; rehberiniz Google veya
+          iCloud ile yedekleniyorsa oraya da senkronlanır. Yalnızca eğitim–öğretim amacıyla kullanın.</p>
+          <button type="button" class="vc-sifirla" id="vcSifirlaBtn">Aktarım kaydını sıfırla</button>
+        </div>
+
+        <div class="vc-cubuk" id="vcCubuk">
+          <button type="button" class="vc-chip" id="vcYeniBtn">Yeni</button>
+          <button type="button" class="vc-chip" id="vcTumuBtn">Tümü</button>
+          <button type="button" class="vc-chip" id="vcHicBtn">Temizle</button>
+        </div>
+
+        <div class="vc-liste" id="vcListe"></div>
+
+        <div class="vc-taban">
+          <div class="vc-taban-satir">
+            <span class="vc-taban-etiket">Rehberde</span>
+            <select id="vcBicim" aria-label="Rehberde görünecek isim biçimi">
+              <option value="sinif-once">Anasınıfı A - ELİF KAYA V.</option>
+              <option value="ad-once">ELİF KAYA V. (Anasınıfı A)</option>
+              <option value="sade">ELİF KAYA Velisi</option>
+            </select>
+            <span class="vc-sayi" id="vcSayi">0</span>
+          </div>
+          <button type="button" class="btn-ana vc-kaydet" id="vcKaydetBtn">Rehbere Kaydet</button>
+          <div id="vcMsg"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fon" id="detayFon" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detayAd">
+      <div class="modal-bas">
+        <div class="m-foto" id="detayFoto">🧑</div>
+        <div style="flex:1;min-width:0;">
+          <div class="bas-ad" id="detayAd"></div>
+          <div class="bas-alt" id="detayAlt"></div>
+        </div>
+        <button class="kapat" id="detayKapatBtn" aria-label="Kapat">✕</button>
+      </div>
+      <div class="modal-govde" id="detayGovde"></div>
+      <div class="modal-alt">
+        <a class="btn-ara" id="detayAraBtn" href="#">📞 Veliyi Ara</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Yöneticiye mesaj penceresi -->
+  <div class="fon" id="iletiFon" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="iletiBaslik">
+      <div class="modal-bas" style="background:#312E81;border-bottom-color:#818CF8;">
+        <div class="m-simge">✉️</div>
+        <div style="flex:1;min-width:0;">
+          <div class="bas-ad" id="iletiBaslik">İleti Merkezi</div>
+          <div class="bas-alt" id="iletiAlt"></div>
+        </div>
+        <button class="kapat" id="iletiKapatBtn" aria-label="Kapat">✕</button>
+      </div>
+      <div class="modal-govde">
+        <div class="ileti-sekmeler" id="iletiSekmeler">
+          <button type="button" class="ileti-sekme aktif" data-pane="yaz">✍️ Mesaj Yaz</button>
+          <button type="button" class="ileti-sekme" data-pane="duyuru">📢 Duyurular<span class="sekme-rozet" id="sekmeDuyuruRozet" hidden></span></button>
+          <button type="button" class="ileti-sekme" data-pane="gecmis">📬 İletiler<span class="sekme-rozet" id="sekmeIletiRozet" hidden></span></button>
+        </div>
+
+        <div class="ileti-pane aktif" id="paneYaz">
+          <div class="d-kutu">
+            <div class="satir" style="padding:0 0 7px;"><span class="et">Mesajınız</span></div>
+            <textarea id="iletiMetin" maxlength="2000" rows="6"
+                      placeholder="İletmek istediğiniz konuyu yazın…"></textarea>
+            <div class="ileti-sayac" id="iletiSayac">0 / 2000</div>
+          </div>
+          <div id="iletiMsg"></div>
+          <div class="salt-not" style="padding-bottom:4px;">Mesajınız şubeniz ve adınızla birlikte okul idaresine iletilir.
+          Gönderdikten sonra geri alınamaz.</div>
+        </div>
+
+        <div class="ileti-pane" id="paneDuyuru"><div id="duyuruArsiv"></div></div>
+
+        <div class="ileti-pane" id="paneGecmis"><div id="iletiGecmis"></div></div>
+      </div>
+      <div class="modal-alt" id="iletiGonderAlan">
+        <button class="btn-gonder" id="iletiGonderBtn">Gönder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ana ekrana ekleme adımları -->
+  <div class="fon" id="kurFon" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="kurBaslik">
+      <div class="modal-bas" style="background:#1E3A8A;border-bottom-color:#93C5FD;">
+        <div class="m-simge">📲</div>
+        <div style="flex:1;min-width:0;">
+          <div class="bas-ad" id="kurBaslik">Ana Ekrana Ekle</div>
+          <div class="bas-alt">Panel telefonunuzda uygulama gibi açılır</div>
+        </div>
+        <button class="kapat" id="kurFonKapatBtn" aria-label="Kapat">✕</button>
+      </div>
+      <div class="modal-govde">
+        <ol class="kur-adim" id="kurAdim"></ol>
+        <div class="salt-not" id="kurNot" style="text-align:left;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- İdareden duyuru penceresi -->
+  <div class="fon" id="duyuruFon" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="duyuruPBaslik">
+      <div class="modal-bas" id="duyuruPBas" style="background:#312E81;border-bottom-color:#818CF8;">
+        <div class="m-simge" id="duyuruPIkon">📢</div>
+        <div style="flex:1;min-width:0;">
+          <div class="bas-ad" id="duyuruPBaslik">Duyuru</div>
+          <div class="bas-alt" id="duyuruPAlt">Okul idaresinden</div>
+        </div>
+      </div>
+      <div class="modal-govde">
+        <div class="duyuru-govde-metin" id="duyuruPMetin"></div>
+        <div class="duyuru-sayac" id="duyuruPSayac"></div>
+        <div class="salt-not" style="padding-top:10px;">Bu duyuru bir kez gösterilir. Daha sonra
+        <b>“Yöneticiye Mesaj”</b> penceresindeki <b>Duyurular</b> sekmesinden okuyabilirsiniz.</div>
+      </div>
+      <div class="modal-alt">
+        <button class="btn-gonder" id="duyuruPKapatBtn">Okudum</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sınıf listesi değişiklik bildirimi -->
+  <div class="fon" id="degisiklikFon" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="degisiklikBaslik">
+      <div class="modal-bas" id="degisiklikBas" style="background:#7A2E22;border-bottom-color:#E3A79B;">
+        <div class="m-simge" id="degisiklikIkon">🔄</div>
+        <div style="flex:1;min-width:0;">
+          <div class="bas-ad" id="degisiklikBaslik">Sınıf Listenizde Değişiklik Var</div>
+          <div class="bas-alt" id="degisiklikAlt"></div>
+        </div>
+      </div>
+      <div class="modal-govde">
+        <div id="degisiklikListe"></div>
+        <div class="salt-not" style="padding-top:6px;">Bu uyarı her öğrenci için yalnızca bir kez
+        gösterilir. Bir yanlışlık olduğunu düşünüyorsanız <b>“Yöneticiye Mesaj”</b> düğmesinden
+        idareye yazabilirsiniz.</div>
+      </div>
+      <div class="modal-alt">
+        <button class="btn-gonder" id="degisiklikKapatBtn">Anladım</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Yeni cevap bildirimi -->
+  <div class="bildirim" id="bildirim" hidden role="status">
+    <span class="bd-ikon" aria-hidden="true">✉️</span>
+    <div class="bd-yazi" id="bildirimYazi"></div>
+    <button class="bd-kapat" id="bildirimKapat" aria-label="Kapat">✕</button>
+  </div>
+
+  <!-- Çıktı sayfası (mobil) -->
+  <div class="fon" id="ciktiFon" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ciktiBaslik">
+      <div class="modal-bas">
+        <div class="m-simge">🖨️</div>
+        <div style="flex:1;min-width:0;">
+          <div class="bas-ad" id="ciktiBaslik">Yazdır / Çıktı Al</div>
+          <div class="bas-alt" id="ciktiAlt"></div>
+        </div>
+        <button class="kapat" id="ciktiKapatBtn" aria-label="Kapat">✕</button>
+      </div>
+      <div class="modal-govde">
+        <button class="sayfa-btn" id="sayfaExcel"><span class="sb-ikon">📊</span>
+          <span>Excel'e Aktar<span class="sb-alt">İmzalı sınıf listesi, .xlsx dosyası</span></span></button>
+        <button class="sayfa-btn" id="sayfaYazdir"><span class="sb-ikon">🖨️</span>
+          <span>Listeyi Yazdır<span class="sb-alt">A4 düz liste, imza alanlı</span></span></button>
+        <button class="sayfa-btn" id="sayfaFoto"><span class="sb-ikon">🖼️</span>
+          <span>Fotoğraflı Liste<span class="sb-alt">Vesikalıklı sayfa; ilk açılışta biraz sürer</span></span></button>
+        <button class="sayfa-btn" id="sayfaNumara"><span class="sb-ikon">📋</span>
+          <span>Veli Numaralarını Kopyala<span class="sb-alt">WhatsApp grubu veya rehber için toplu liste</span></span></button>
+        <button class="sayfa-btn" id="sayfaRehber"><span class="sb-ikon">📇</span>
+          <span>Numaraları Rehbere Kaydet<span class="sb-alt">Seçtiğiniz velileri telefon rehberine toplu ekleyin</span></span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Veli numaralarını kopyalama penceresi -->
+  <div class="fon" id="kopyaFon" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="kopyaBaslik">
+      <div class="modal-bas">
+        <div class="m-simge">📋</div>
+        <div style="flex:1;min-width:0;">
+          <div class="bas-ad" id="kopyaBaslik">Veli Numaraları</div>
+          <div class="bas-alt" id="kopyaAlt"></div>
+        </div>
+        <button class="kapat" id="kopyaKapatBtn" aria-label="Kapat">✕</button>
+      </div>
+      <div class="modal-govde">
+        <button class="sayfa-btn" id="kopyaNumara"><span class="sb-ikon">📱</span>
+          <span>Sadece numaralar<span class="sb-alt">+905321234567 · WhatsApp grubu kurmak için</span></span></button>
+        <button class="sayfa-btn" id="kopyaAdNumara"><span class="sb-ikon">👤</span>
+          <span>Ad + numara<span class="sb-alt">AHMET YILMAZ — 0532 123 45 67 · rehbere kaydetmek için</span></span></button>
+        <div id="kopyaMsg"></div>
+        <div class="salt-not">Numaralar panoya kopyalanır; istediğiniz uygulamaya yapıştırabilirsiniz.
+        Veli bilgileri kişisel veridir, listeyi yalnızca okul işleri için kullanın.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Doğum günü yaklaşanlar penceresi -->
+  <div class="fon" id="dgFon" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dgBaslik">
+      <div class="modal-bas" style="background:#92400E;border-bottom-color:#F0B429;">
+        <div class="m-simge">🎉</div>
+        <div style="flex:1;min-width:0;">
+          <div class="bas-ad" id="dgBaslik">Doğum Günü Yaklaşanlar</div>
+          <div class="bas-alt" id="dgAlt"></div>
+        </div>
+        <button class="kapat" id="dgKapatBtn" aria-label="Kapat">✕</button>
+      </div>
+      <div class="modal-govde" id="dgGovde"></div>
+    </div>
+  </div>
+
+  <!-- Bugün doğum günü olanlar için kutlama penceresi -->
+  <div class="fon" id="kutlamaFon" hidden>
+    <div class="modal kutlama" role="dialog" aria-modal="true" aria-labelledby="kutlamaBaslik">
+      <div class="kutlama-ikon" aria-hidden="true">🎂🎉</div>
+      <div class="kutlama-baslik" id="kutlamaBaslik">Bugün Doğum Günü Var!</div>
+      <div class="kutlama-alt">Öğrencinizin bu özel gününü kutlamayı unutmayın.</div>
+      <div id="kutlamaListe"></div>
+      <button class="btn-gonder" id="kutlamaKapatBtn" style="background:var(--lacivert);">Harika, Listeye Dön</button>
+    </div>
+  </div>
+
+  <div id="printArea"></div>
+</div>
+
+<script>
+(function(){
+  /* =====================================================================
+     BAĞLANTI BİLGİLERİ — js/supabase-sync.js ile AYNI olmalıdır.
+     "anon" anahtarı gizli değildir; verileri koruyan şey, öğretmen
+     fonksiyonlarının sınıf kodu istemesi ve tabloların RLS ile kapalı olmasıdır.
+     ===================================================================== */
+  const SUPABASE_URL = 'https://gxoxuycarjndgfahmldu.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd4b3h1eWNhcmpuZGdmYWhtbGR1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQwMjU3NDcsImV4cCI6MjA5OTYwMTc0N30.h9K8og-YxygaToujdNSQ-L3tnemN3vICbrDod1AKEyk';
+  /* v2: şube kimliği artık (grup, şube sırası) değil, tek bir sınıf adıdır
+     ("Anasınıfı/A"). Anahtar adı değiştirildiği için eski cihazlarda kalmış
+     v1 kaydı kendiliğinden yok sayılır ve öğretmenden bir kez kod istenir. */
+  const HATIRLA_ANAHTAR = 'ogretmen_sube_v2';
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth:{ persistSession:false } });
+
+  const $ = id => document.getElementById(id);
+  const subeSelect=$('subeSelect'), kodInput=$('kodInput'), hatirlaChk=$('hatirlaChk'),
+        acBtn=$('acBtn'), formMsg=$('formMsg'), girisKart=$('girisKart'),
+        hero=$('hero'), kurSerit=$('kurSerit'), kurBtn=$('kurBtn'), kurKapatBtn=$('kurKapatBtn'),
+        kurLink=$('kurLink'), kurFon=$('kurFon'), kurAdim=$('kurAdim'), kurNot=$('kurNot'),
+        kurFonKapatBtn=$('kurFonKapatBtn'),
+        subeSerit=$('subeSerit'), seritLogo=$('seritLogo'), seritKurum=$('seritKurum'),
+        seritAd=$('seritAd'), seritSayi=$('seritSayi'), degistirBtn=$('degistirBtn'),
+        sonucAlan=$('sonucAlan'), araInput=$('araInput'),
+        segListe=$('segListe'), segFoto=$('segFoto'),
+        listeGorunum=$('listeGorunum'), fotoGorunum=$('fotoGorunum'),
+        excelBtn=$('excelBtn'), yazdirBtn=$('yazdirBtn'), fotoYazdirBtn=$('fotoYazdirBtn'),
+        bildirim=$('bildirim'), bildirimYazi=$('bildirimYazi'), bildirimKapat=$('bildirimKapat'),
+        numaraBtn=$('numaraBtn'), sayfaNumara=$('sayfaNumara'),
+        kopyaFon=$('kopyaFon'), kopyaAlt=$('kopyaAlt'), kopyaKapatBtn=$('kopyaKapatBtn'),
+        kopyaNumara=$('kopyaNumara'), kopyaAdNumara=$('kopyaAdNumara'), kopyaMsg=$('kopyaMsg'),
+        ciktiBtn=$('ciktiBtn'), ciktiFon=$('ciktiFon'), ciktiAlt=$('ciktiAlt'), ciktiKapatBtn=$('ciktiKapatBtn'),
+        sayfaExcel=$('sayfaExcel'), sayfaYazdir=$('sayfaYazdir'), sayfaFoto=$('sayfaFoto'),
+        sayfaRehber=$('sayfaRehber'), rehberFon=$('rehberFon'), rehberKapatBtn=$('rehberKapatBtn'),
+        vcOzet=$('vcOzet'), vcYardim=$('vcYardim'), vcYardimBtn=$('vcYardimBtn'), vcSifirlaBtn=$('vcSifirlaBtn'),
+        vcCubuk=$('vcCubuk'), vcYeniBtn=$('vcYeniBtn'), vcTumuBtn=$('vcTumuBtn'), vcHicBtn=$('vcHicBtn'),
+        vcListe=$('vcListe'), vcBicim=$('vcBicim'), vcSayi=$('vcSayi'), vcKaydetBtn=$('vcKaydetBtn'), vcMsg=$('vcMsg'),
+        dogumBtn=$('dogumBtn'), dgFon=$('dgFon'), dgAlt=$('dgAlt'), dgGovde=$('dgGovde'), dgKapatBtn=$('dgKapatBtn'),
+        kutlamaFon=$('kutlamaFon'), kutlamaListe=$('kutlamaListe'), kutlamaKapatBtn=$('kutlamaKapatBtn'),
+        iletiBtn=$('iletiBtn'), iletiFon=$('iletiFon'), iletiAlt=$('iletiAlt'), iletiMetin=$('iletiMetin'),
+        iletiSayac=$('iletiSayac'), iletiGecmis=$('iletiGecmis'), iletiMsg=$('iletiMsg'), iletiGonderBtn=$('iletiGonderBtn'),
+        iletiKapatBtn=$('iletiKapatBtn'),
+        iletiSekmeler=$('iletiSekmeler'), iletiGonderAlan=$('iletiGonderAlan'),
+        paneYaz=$('paneYaz'), paneDuyuru=$('paneDuyuru'), paneGecmis=$('paneGecmis'),
+        duyuruArsiv=$('duyuruArsiv'),
+        sekmeDuyuruRozet=$('sekmeDuyuruRozet'), sekmeIletiRozet=$('sekmeIletiRozet'),
+        duyuruFon=$('duyuruFon'), duyuruPBas=$('duyuruPBas'), duyuruPIkon=$('duyuruPIkon'),
+        duyuruPBaslik=$('duyuruPBaslik'), duyuruPAlt=$('duyuruPAlt'), duyuruPMetin=$('duyuruPMetin'),
+        duyuruPSayac=$('duyuruPSayac'), duyuruPKapatBtn=$('duyuruPKapatBtn'),
+        degisiklikFon=$('degisiklikFon'), degisiklikBas=$('degisiklikBas'),
+        degisiklikIkon=$('degisiklikIkon'), degisiklikBaslik=$('degisiklikBaslik'),
+        degisiklikAlt=$('degisiklikAlt'), degisiklikListe=$('degisiklikListe'),
+        degisiklikKapatBtn=$('degisiklikKapatBtn'),
+        detayFon=$('detayFon'), detayFoto=$('detayFoto'), detayAd=$('detayAd'), detayAlt=$('detayAlt'),
+        detayGovde=$('detayGovde'), detayAraBtn=$('detayAraBtn'), detayKapatBtn=$('detayKapatBtn'),
+        printArea=$('printArea');
+
+  let SUBELER = [], AKTIF = null, OGRENCILER = [], FOTOLAR = null;
+  let FOTO_YUKLENIYOR = false;
+  let DG_TUMU = [];         // doğum tarihi kayıtlı tüm öğrenciler, en yakın doğum gününe göre sıralı
+  let DG_YAKLASAN = [];     // önümüzdeki 7 gün içinde doğum günü olanlar
+  let DG_BUGUN = [];        // bugün doğum günü olanlar
+  let ACIK = null;          // detay penceresinde açık olan öğrenci (OGRENCILER içindeki nesnenin ta kendisi)
+  let DUZENLE = false;      // telefon düzenleme kipi açık mı
+  let KURUM = { kurum_adi:'', egitim_yili:'', logo:'' };
+  let logoOk = false, logoReady = Promise.resolve(false);
+  let GORUNUM = 'liste';
+
+  /* ------------------------------ yardımcılar ------------------------------ */
+  function esc(v){
+    return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function temiz(s){
+    s = String(s||'').replace(/İ/g,'i').replace(/I/g,'i').replace(/ı/g,'i').toLocaleLowerCase('tr-TR');
+    s = s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    return s.replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').trim();
+  }
+  function tarihTR(iso){
+    if(!iso) return '';
+    const d = new Date(iso);
+    return isNaN(d) ? String(iso) : d.toLocaleDateString('tr-TR');
+  }
+  function mesaj(metin, tip){ formMsg.innerHTML = metin ? `<div class="msg msg-${tip}">${esc(metin)}</div>` : ''; }
+  const erkekMi = o => temiz(o.cinsiyet)==='erkek';
+  const kizMi   = o => temiz(o.cinsiyet)==='kiz';
+  const ozelMi  = o => { const d = temiz(o.ozel_durum); return d!=='' && d!=='yok'; };
+  const yabanciMi = o => temiz(o.uyruk)==='yabanci';
+  function sayilar(l){
+    return { toplam:l.length, erkek:l.filter(erkekMi).length, kiz:l.filter(kizMi).length,
+             ozel:l.filter(ozelMi).length, yabanci:l.filter(yabanciMi).length };
+  }
+  const cinsRenk = o => erkekMi(o) ? '#2F6FE0' : (kizMi(o) ? '#D6389E' : '#9AA3AE');
+  const cinsBg   = o => erkekMi(o) ? '#EAF1FE' : (kizMi(o) ? '#FCEAF6' : '#F1F2F4');
+
+  /* --------- TELEFON — uygulamadaki (js/validation.js) kurallarla aynı --------- */
+  const OPERATOR_KODLARI = ['501','505','506','507','551','552','553','554','555','556','557','558','559','561',
+    '530','531','532','533','534','535','536','537','538','539','540','541','542','543','544','545','546','547','548','549','550'];
+  /** Her türlü yazımı 10 haneye indirger: "0532 123 45 67", "+90 532…", "(532) 123-4567" → "5321234567" */
+  function telSade(ham){
+    let t = String(ham||'').replace(/\D/g,'');
+    if(t.length===12 && t.slice(0,2)==='90') t = t.slice(2);
+    if(t.length===11 && t[0]==='0') t = t.slice(1);
+    return t;
+  }
+  function telGecerli(t){ return /^\d{10}$/.test(t) && t[0]!=='0' && OPERATOR_KODLARI.includes(t.slice(0,3)); }
+  /** Ekranda gösterim: "0532 123 45 67" (geçersizse ham hâliyle bırakılır) */
+  function telYaz(ham){
+    const t = telSade(ham);
+    if(!telGecerli(t)) return String(ham||'').trim();
+    return '0'+t.slice(0,3)+' '+t.slice(3,6)+' '+t.slice(6,8)+' '+t.slice(8,10);
+  }
+  /** Arama bağlantısı: geçerli numara yoksa boş döner */
+  function telAra(ham){ const t = telSade(ham); return telGecerli(t) ? 'tel:0'+t : ''; }
+  function cubukAyarla(acik){ document.body.classList.toggle('cubuk-acik', !!acik); }
+
+  /* ------------------------------ ilk yükleme ------------------------------ */
+  function logoHazirla(){
+    const src = (KURUM.logo||'').trim();
+    if(!src){ logoOk=false; logoReady=Promise.resolve(false); return; }
+    logoReady = new Promise(res=>{
+      const im = new Image();
+      im.onload=()=>{ logoOk=true; res(true); };
+      im.onerror=()=>{ logoOk=false; res(false); };
+      im.src = src;
+    });
+  }
+  /* =====================================================================
+     KURUM LOGOSU — PANEL HER AÇILDIĞINDA YENİDEN İNMİYOR
+     Eski ogretmen_kurum_bilgi() logoyu da döndürüyordu; panele her girişte
+     logo baştan iniyordu. Artık önce 32 karakterlik özet okunuyor; bu
+     cihazdaki kopyanınkiyle aynıysa logo hiç indirilmiyor.
+     Kurulum: supabase/supabase-gorsel-hash.sql
+     ===================================================================== */
+  const LOGO_ANAHTAR = 'ogretmen_kurum_logo_v1';
+  const LOGO_OZET_ANAHTAR = 'ogretmen_kurum_logo_ozet_v1';
+
+  async function kurumLogosuAl(ozet){
+    if(!ozet){
+      try{ localStorage.removeItem(LOGO_ANAHTAR); localStorage.removeItem(LOGO_OZET_ANAHTAR); }catch(e){}
+      return '';
+    }
+    try{
+      if(localStorage.getItem(LOGO_OZET_ANAHTAR) === ozet){
+        const saklanan = localStorage.getItem(LOGO_ANAHTAR) || '';
+        if(saklanan) return saklanan;                    // değişmemiş: indirme YOK
+      }
+    }catch(e){}
+    const { data, error } = await sb.rpc('ogretmen_kurum_logo');
+    if(error) return '';
+    const logo = data || '';
+    try{
+      localStorage.setItem(LOGO_ANAHTAR, logo);
+      localStorage.setItem(LOGO_OZET_ANAHTAR, ozet);
+    }catch(e){ /* kota doldu — sorun değil, bir dahakine yine iner */ }
+    return logo;
+  }
+
+  async function kurumYukle(){
+    try{
+      const { data, error } = await sb.rpc('ogretmen_kurum_bilgi_v2');
+      if(!error && data && data.length){
+        KURUM = data[0];
+        KURUM.logo = await kurumLogosuAl(KURUM.logo_hash || '');
+      }else{
+        /* Yeni fonksiyon yoksa (SQL henüz çalıştırılmadı) eski yola dön. */
+        const eski = await sb.rpc('ogretmen_kurum_bilgi');
+        if(!eski.error && eski.data && eski.data.length) KURUM = eski.data[0];
+      }
+    }catch(e){}
+    logoHazirla();
+    if(AKTIF) seritCiz();      // künye listeden sonra geldiyse şerit tazelenir
+  }
+
+  async function subeleriYukle(){
+    try{
+      const { data, error } = await sb.rpc('ogretmen_sinif_listele');
+      if(error) throw error;
+      SUBELER = data || [];
+      if(!SUBELER.length){
+        subeSelect.innerHTML = '<option value="">Henüz sınıf oluşturulmamış</option>';
+        mesaj('Sınıflar henüz oluşturulmadı. Okul yönetimi sınıf dağılımını tamamladıktan sonra listenizi buradan görebilirsiniz.','err');
+        return;
+      }
+      subeSelect.innerHTML = '<option value="">Şube seçin…</option>' +
+        SUBELER.map((s,i)=>`<option value="${i}">${esc(s.sube_adi)}${s.ogretmen_adi ? ' — '+esc(s.ogretmen_adi) : ''}</option>`).join('');
+      kayitliyiDene();
+    }catch(e){
+      console.error(e);
+      subeSelect.innerHTML = '<option value="">Şubeler yüklenemedi</option>';
+      mesaj('Şube listesi yüklenirken bir sorun oluştu. Sayfayı yenileyin.','err');
+    }
+  }
+
+  /* --------- Cihazda hatırlama: öğretmen her açılışta kod yazmasın --------- */
+  function kayitYaz(){
+    if(!hatirlaChk.checked || !AKTIF){ kayitSil(); return; }
+    try{
+      localStorage.setItem(HATIRLA_ANAHTAR, JSON.stringify({
+        sinif:AKTIF.sinif, kod:AKTIF.kod
+      }));
+    }catch(e){}
+  }
+  function kayitSil(){ try{ localStorage.removeItem(HATIRLA_ANAHTAR); }catch(e){} }
+  function kayitOku(){ try{ return JSON.parse(localStorage.getItem(HATIRLA_ANAHTAR)); }catch(e){ return null; } }
+
+  function kayitliyiDene(){
+    const k = kayitOku();
+    if(!k) return;
+    const i = SUBELER.findIndex(s => s.sinif === k.sinif);
+    if(i === -1) return;                 // şube artık yok (sınıf dağılımı değişmiş olabilir)
+    subeSelect.value = String(i);
+    kodInput.value = k.kod;
+    listeyiGetir(true);
+  }
+
+  /* ------------------------------ liste getirme ------------------------------ */
+  function iskeletGoster(){
+    girisKart.hidden = true;
+    sonucAlan.hidden = false;
+    listeGorunum.innerHTML = '<div class="iskelet"></div><div class="iskelet"></div><div class="iskelet"></div>';
+  }
+  function girisEkraninaDon(){
+    /* Şube değiştirildiğinde bildirim durumu sıfırlanır. */
+    degisiklikGosterildi = false;
+    DUYURULAR = []; DUYURU_KUYRUK = []; DUYURU_AKTIF = null; DUYURU_YUKLENDI = false;
+    if(degisiklikFon) degisiklikFon.hidden = true;
+    if(duyuruFon) duyuruFon.hidden = true;
+    cevapIzlemeDurdur();
+    aktiviteBitir();
+    kurSerit.hidden = true;
+    kurLink.hidden = true;
+    DG_TUMU = []; DG_YAKLASAN = []; DG_BUGUN = [];
+    dogumBtn.hidden = true;
+    hero.hidden = false;
+    girisKart.hidden = false;
+    subeSerit.hidden = true;
+    sonucAlan.hidden = true;
+    cubukAyarla(false);
+  }
+
+  async function listeyiGetir(sessiz){
+    const idx = subeSelect.value;
+    const kod = kodInput.value.trim();
+    mesaj('','');
+    if(idx==='' || !SUBELER[idx]){ if(!sessiz) mesaj('Lütfen şubenizi seçin.','err'); return; }
+    if(!kod){ if(!sessiz) mesaj('Lütfen sınıf kodunu girin.','err'); return; }
+
+    const sube = SUBELER[idx];
+    kodInput.blur();
+    acBtn.disabled = true; acBtn.textContent = 'Kontrol ediliyor…';
+    if(sessiz) iskeletGoster();
+
+    try{
+      const { data, error } = await sb.rpc('ogretmen_sinif_ogrencileri', {
+        p_sinif:sube.sinif, p_kod:kod
+      });
+      if(error) throw error;
+      if(!data || !data.length){
+        if(sessiz){ kayitSil(); girisEkraninaDon(); }
+        mesaj('Kod hatalı görünüyor veya bu şubede kayıtlı öğrenci yok. Lütfen kodu kontrol edip tekrar deneyin.','err');
+        return;
+      }
+      AKTIF = { ...sube, kod };
+      OGRENCILER = data;
+      FOTOLAR = null;
+      GORUNUM = 'liste';
+      kayitYaz();
+      ekraniKur();
+    }catch(e){
+      console.error(e);
+      if(sessiz) girisEkraninaDon();
+      mesaj('Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.','err');
+    }finally{
+      acBtn.disabled = false; acBtn.textContent = 'Listeyi Görüntüle';
+    }
+  }
+
+  /** Giriş yapıldıktan sonra sayfanın başlığı olan yeşil okul şeridi. */
+  function seritCiz(){
+    if(!AKTIF) return;
+    const s = sayilar(OGRENCILER);
+    const logo = (KURUM.logo||'').trim();
+    seritLogo.innerHTML = logo ? `<img src="${esc(logo)}" alt="">` : '🏫';
+    seritKurum.textContent = (KURUM.kurum_adi||'').toLocaleUpperCase('tr-TR');
+    seritKurum.hidden = !KURUM.kurum_adi;
+    // Şube adı e-Okul'daki hâliyle gelir ("Anasınıfı/A"); okunaklı olsun diye
+    // eğik çizgi boşluklu yazılır ve sonuna "Şubesi" eklenir.
+    const kisaSube = String(AKTIF.sube_adi||'').replace(/\s*\/\s*/,' ').trim() + ' Şubesi';
+    seritAd.textContent = kisaSube + (AKTIF.ogretmen_adi ? ' - ' + AKTIF.ogretmen_adi : '');
+    seritSayi.innerHTML = `${s.toplam} Öğrenci (${s.kiz} Kız / ${s.erkek} Erkek)` +
+      (s.ozel ? ` <span class="ozel">· ${s.ozel} özel durum</span>` : '');
+  }
+
+  function ekraniKur(){
+    hero.hidden = true;
+    kurSeritGoster();
+    girisKart.hidden = true;
+    subeSerit.hidden = false;
+    sonucAlan.hidden = false;
+    cubukAyarla(true);
+
+    seritCiz();
+
+    araInput.value = '';
+    dogumGunleriHesapla();
+    ILETI_GECMIS = [];
+    iletiRozetGuncelle();
+    iletiGecmisiGetir();
+    listeDegisikligiKontrol();   // yeni / silinen / yedek / şube değişikliği
+    duyurulariGetir();           // idarenin duyuruları
+    cevapIzlemeBaslat();
+    aktiviteBaslat();
+    gorunumCiz();
+    window.scrollTo({ top:0, behavior:'smooth' });
+  }
+
+  function suzulmus(){
+    const q = temiz(araInput.value);
+    if(!q) return OGRENCILER;
+    const rakam = q.replace(/\D/g,'');
+    return OGRENCILER.filter(o =>
+      temiz(o.ad_soyad).includes(q) || temiz(o.baba_adi).includes(q) || temiz(o.anne_adi).includes(q) ||
+      (rakam.length>=3 && String(o.telefon||'').replace(/\D/g,'').includes(rakam))
+    );
+  }
+
+  function gorunumCiz(){
+    segListe.classList.toggle('aktif', GORUNUM==='liste');
+    segFoto .classList.toggle('aktif', GORUNUM==='foto');
+    listeGorunum.hidden = GORUNUM!=='liste';
+    fotoGorunum.hidden  = GORUNUM!=='foto';
+    if(GORUNUM==='liste') listeCiz(suzulmus()); else fotoCiz();
+  }
+
+  /* Bazı masaüstü reklam engelleyicileri, sınıf adına bakarak öğe gizler ("ad-…"
+     gibi adlar reklam sanılıyor). Liste çizildikten sonra satırın gerçekten
+     görünür olduğunu doğrularız; gizlenmişse hiçbir filtre listesinde
+     bulunmayan rastgele bir sınıf adı üretip listeyi yeniden çizeriz. */
+  let SATIR_SINIF = 'ogr-ac';
+  function listeSaglik(){
+    if(SATIR_SINIF !== 'ogr-ac') return;
+    const el = listeGorunum.querySelector('[data-sira]');
+    if(!el) return;
+    const g = getComputedStyle(el);
+    if(g.display !== 'none' && g.visibility !== 'hidden' && el.offsetHeight > 0) return;
+    SATIR_SINIF = 'k' + Math.random().toString(36).slice(2,8);
+    const st = document.createElement('style');
+    st.textContent = '.'+SATIR_SINIF+'{flex:1 1 auto;min-width:0;width:100%;display:flex;align-items:center;'
+      + 'gap:10px;background:none;color:var(--metin);font-weight:700;padding:10px 4px;min-height:46px;'
+      + 'text-align:left;border-radius:10px;cursor:pointer;}';
+    document.head.appendChild(st);
+    listeCiz(suzulmus());
+  }
+
+  function listeCiz(liste){
+    if(!liste.length){
+      listeGorunum.innerHTML = '<div class="bos">Aramanıza uyan öğrenci bulunamadı.</div>';
+      return;
+    }
+    /* Listede yalnızca ad görünür; ayrıntılar satıra dokununca açılan pencerede.
+       Sağdaki düğme, penceresi açılmadan doğrudan veliyi arar. */
+    listeGorunum.innerHTML = '<div class="ogr-liste">' + liste.map(o=>{
+      const sira = OGRENCILER.indexOf(o) + 1;
+      const link = telAra(o.telefon);
+      return `
+      <div class="ogr-satir">
+        <div class="${SATIR_SINIF}" role="button" tabindex="0" data-sira="${sira}"
+             aria-label="${esc(o.ad_soyad||'')} bilgilerini aç">
+          <span class="no-rozet">${sira}</span>
+          <span class="cins-nokta" style="background:${cinsRenk(o)}"></span>
+          <span class="isim">${esc(o.ad_soyad||'—')}</span>
+          ${DG_BUGUN.some(k=>k.ogrenci===o) ? '<span class="dg-nokta" title="Bugün doğum günü">🎂</span>' : ''}
+          <span class="ok" aria-hidden="true">›</span>
+        </div>
+        ${link
+          ? `<a class="ara-mini" href="${link}" aria-label="${esc(o.ad_soyad||'')} velisini ara">📞</a>`
+          : `<span class="ara-mini yok" title="Kayıtlı numara yok" aria-hidden="true">📞</span>`}
+      </div>`;
+    }).join('') + '</div>';
+    listeSaglik();
+  }
+
+  /* =====================================================================
+     ÖĞRENCİ DETAY PENCERESİ
+     Salt okunur; yalnızca veli telefonu güncellenebilir.
+     ===================================================================== */
+  /* --------- Pencere yönetimi ---------
+     Telefonda geri tuşu sayfadan çıkmak yerine açık pencereyi kapatır. */
+  const TUM_FONLAR = ()=>[kutlamaFon, kurFon, kopyaFon, ciktiFon, rehberFon, iletiFon, detayFon, dgFon];
+  let POP_ISLEM = false;
+
+  function fonGuncelle(){
+    document.body.classList.toggle('modal-acik', TUM_FONLAR().some(f => f && !f.hidden));
+  }
+  function pencereAcildi(){
+    fonGuncelle();
+    try{ history.pushState({ oks:1 }, ''); }catch(e){}
+  }
+  function pencereKapandi(){
+    fonGuncelle();
+    if(POP_ISLEM) return;                       // kapanma zaten geri tuşundan geldi
+    try{ if(history.state && history.state.oks) history.back(); }catch(e){}
+  }
+  window.addEventListener('popstate', ()=>{
+    POP_ISLEM = true;
+    if(!kutlamaFon.hidden)      kutlamaKapat();
+    else if(!kurFon.hidden)     kurulumKapat();
+    else if(!kopyaFon.hidden)   kopyaKapat();
+    else if(!ciktiFon.hidden)   ciktiKapat();
+    else if(!rehberFon.hidden)  rehberKapat();
+    else if(!iletiFon.hidden)   iletiKapat();
+    else if(!detayFon.hidden)   detayKapat();
+    else if(!dgFon.hidden)      dogumKapat();
+    POP_ISLEM = false;
+  });
+
+  function detayAc(o){
+    if(!o) return;
+    ACIK = o; DUZENLE = false;
+    detayCiz();
+    fotolariArkaPlanda();          // fotoğraflar henüz inmediyse sessizce indirilir
+    detayFon.hidden = false;
+    pencereAcildi();
+    setTimeout(()=>{ try{ detayKapatBtn.focus(); }catch(e){} }, 30);
+  }
+  function detayKapat(){
+    detayFon.hidden = true;
+    ACIK = null; DUZENLE = false;
+    pencereKapandi();
+  }
+  function duzenKipiCiz(){
+    const ust=$('telUst'), duz=$('telDuzen'), dgm=$('telDugme');
+    if(!ust) return;
+    ust.hidden = DUZENLE; duz.hidden = !DUZENLE; dgm.hidden = !DUZENLE;
+  }
+  /** Yalnızca penceredeki vesikalık alanını tazeler (form açıksa bozmaz). */
+  function detayFotoCiz(){
+    const o = ACIK; if(!o) return;
+    const foto = (FOTOLAR && FOTOLAR[o.ogrenci_id]) || '';
+    if(foto)                  detayFoto.innerHTML = `<img src="${esc(foto)}" alt="">`;
+    else if(FOTO_YUKLENIYOR)  detayFoto.innerHTML = '<span class="foto-bekle"></span>';
+    else                      detayFoto.innerHTML = '🧑';
+  }
+
+  /** Fotoğraflar ayrı ve ağır bir çağrı olduğu için yalnızca gerektiğinde indirilir. */
+  async function fotolariArkaPlanda(){
+    if(FOTOLAR || FOTO_YUKLENIYOR) return;
+    FOTO_YUKLENIYOR = true;
+    detayFotoCiz();
+    try{ await fotograflariYukle(); }
+    catch(e){ console.error(e); }
+    finally{ FOTO_YUKLENIYOR = false; }
+    if(ACIK) detayFotoCiz();
+  }
+
+  function detayCiz(){
+    const o = ACIK; if(!o) return;
+    const sira  = OGRENCILER.indexOf(o) + 1;
+    const num   = String(o.telefon||'').trim() ? telYaz(o.telefon) : '';
+    const link  = telAra(o.telefon);
+    const kayitYok = !o.ogrenci_id;   // öğrenci kimliği yoksa güncelleme yapılamaz
+
+    detayFotoCiz();
+    detayAd.textContent = o.ad_soyad || '—';
+    detayAlt.textContent = `${sira}. sıra · ${o.cinsiyet||'—'}` + (ozelMi(o) ? ' · Özel durum' : '');
+
+    detayGovde.innerHTML = `
+      <div class="d-kutu tel-kutu">
+        <div class="satir" style="padding:0 0 7px;"><span class="et">Veli Telefonu</span></div>
+        <div class="tel-ust" id="telUst">
+          <span class="tel-num">${num ? esc(num) : '—'}</span>
+          ${kayitYok ? '' : `<button class="btn-sade btn-kucuk" id="telDuzenleBtn">${num ? 'Düzenle' : 'Ekle'}</button>`}
+        </div>
+        <div class="tel-duzen" id="telDuzen" hidden>
+          <input type="tel" id="telInput" inputmode="numeric" autocomplete="tel" enterkeyhint="done"
+                 placeholder="05xx xxx xx xx" value="${esc(num)}">
+        </div>
+        <div class="tel-duzen" id="telDugme" hidden>
+          <button class="btn-sade btn-kucuk" id="telVazgec" style="flex:1;">Vazgeç</button>
+          <button class="btn-ana btn-kucuk" id="telKaydet" style="flex:1;">Kaydet</button>
+        </div>
+        <div id="telMsg"></div>
+        ${num ? '<button type="button" class="btn-rehber-tek" id="telRehberBtn">📇 Bu Numarayı Rehbere Ekle</button>' : ''}
+        ${kayitYok ? '<div class="salt-not" style="text-align:left;padding:8px 0 0;">Bu öğrencinin güncel kaydına ulaşılamadığı için numara buradan değiştirilemez; okul yönetimine bildirin.</div>' : ''}
+      </div>
+
+      <div class="d-kutu">
+        <div class="satir"><span class="et">Doğum Tarihi</span><span class="dg">${esc(tarihTR(o.dogum_tarihi)||'—')}</span></div>
+        <div class="satir"><span class="et">Cinsiyet</span><span class="dg">${esc(o.cinsiyet||'—')}</span></div>
+        <div class="satir"><span class="et">Baba</span><span class="dg">${esc(o.baba_adi||'—')}</span></div>
+        <div class="satir"><span class="et">Anne</span><span class="dg">${esc(o.anne_adi||'—')}</span></div>
+        <div class="satir"><span class="et">Uyruk</span><span class="dg">${esc(o.uyruk||'—')}</span></div>
+        ${ozelMi(o) ? `<div class="satir"><span class="et">Özel Durum</span><span class="dg"><span class="ozel-etiket">${esc(o.ozel_durum)}</span></span></div>` : ''}
+      </div>
+
+      <div class="salt-not">Bu ekrandan yalnızca veli telefonu güncellenebilir; diğer bilgiler ve kayıtların kendisi okul yönetimindedir.</div>`;
+
+    detayAraBtn.className = 'btn-ara' + (link ? '' : ' pasif');
+    detayAraBtn.href = link || '#';
+    detayAraBtn.textContent = link ? '📞 Veliyi Ara' : '📞 Kayıtlı numara yok';
+    duzenKipiCiz();
+  }
+
+  function telMesaj(metin, tip){
+    const el = $('telMsg');
+    if(el) el.innerHTML = metin ? `<div class="msg msg-${tip}" style="margin-top:9px;">${esc(metin)}</div>` : '';
+  }
+
+  /** Yalnızca telefon alanını günceller — sunucu tarafında da şube kodu doğrulanır. */
+  async function telefonKaydet(){
+    const o = ACIK;
+    if(!o || !o.ogrenci_id) return;
+    const inp = $('telInput'), btn = $('telKaydet');
+    const yeni = telSade(inp ? inp.value : '');
+    if(!telGecerli(yeni)){
+      telMesaj('Numara 10 haneli olmalı ve geçerli bir operatör koduyla başlamalı (ör. 0532 123 45 67).','err');
+      if(inp) inp.focus();
+      return;
+    }
+    telMesaj('','');
+    btn.disabled = true; btn.textContent = 'Kaydediliyor…';
+    try{
+      const { data, error } = await sb.rpc('ogretmen_telefon_guncelle_sinif', {
+        p_sinif:AKTIF.sinif, p_kod:AKTIF.kod,
+        p_ogrenci_id:o.ogrenci_id, p_telefon:yeni
+      });
+      if(error) throw error;
+      const s = Array.isArray(data) ? data[0] : data;
+      if(!s || !s.basarili){ telMesaj((s && s.mesaj) || 'Numara güncellenemedi.','err'); return; }
+      o.telefon = s.yeni_telefon || yeni;   // ACIK, OGRENCILER içindeki nesnenin kendisi olduğu için liste de tazelenir
+      DUZENLE = false;
+      detayCiz();
+      telMesaj('Veli telefonu güncellendi.','ok');
+      gorunumCiz();
+    }catch(e){
+      console.error(e);
+      telMesaj('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.','err');
+    }finally{
+      const b = $('telKaydet');
+      if(b){ b.disabled = false; b.textContent = 'Kaydet'; }
+    }
+  }
+
+  async function fotoCiz(){
+    if(!FOTOLAR){
+      fotoGorunum.innerHTML = '<div class="bos">Fotoğraflar yükleniyor…</div>';
+      try{ await fotograflariYukle(); }
+      catch(e){
+        console.error(e);
+        fotoGorunum.innerHTML = '<div class="bos">Fotoğraflar yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.</div>';
+        return;
+      }
+      if(GORUNUM!=='foto') return;          // kullanıcı bu sırada sekmeyi değiştirdiyse
+    }
+    const liste = suzulmus();
+    if(!liste.length){
+      fotoGorunum.innerHTML = '<div class="bos">Aramanıza uyan öğrenci bulunamadı.</div>';
+      return;
+    }
+    fotoGorunum.innerHTML = '<div class="foto-grid">' + liste.map(o=>{
+      const sira = OGRENCILER.indexOf(o) + 1;
+      const foto = FOTOLAR[o.ogrenci_id] || '';
+      return `
+      <div class="foto-kart" data-sira="${sira}" role="button" tabindex="0"
+           aria-label="${esc(o.ad_soyad||'')} bilgilerini aç">
+        <div class="cizgi" style="background:${cinsRenk(o)}"></div>
+        <span class="sira">${sira}</span>
+        <div class="kutu" style="background:${cinsBg(o)}">
+          ${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : '<span class="yok">🧑</span>'}
+        </div>
+        <div class="ad">${esc(o.ad_soyad||'')}</div>
+      </div>`;
+    }).join('') + '</div>';
+  }
+
+  async function fotograflariYukle(){
+    if(FOTOLAR) return;
+    const { data, error } = await sb.rpc('ogretmen_sinif_fotograflari', {
+      p_sinif:AKTIF.sinif, p_kod:AKTIF.kod
+    });
+    if(error) throw error;
+    FOTOLAR = {};
+    (data||[]).forEach(r=>{ FOTOLAR[r.ogrenci_id] = r.profil_foto; });
+  }
+
+  /* =====================================================================
+     ÇIKTI SAYFASI (mobil)
+     Excel / Yazdır / Fotoğraflı seçenekleri, ekranın altını kaplayan sabit
+     çubuk yerine tek düğmeyle açılan bir sayfada toplanır.
+     ===================================================================== */
+  function ciktiAc(){
+    if(!OGRENCILER.length) return;
+    ciktiAlt.textContent = AKTIF ? AKTIF.sube_adi + ' · ' + OGRENCILER.length + ' öğrenci' : '';
+    ciktiFon.hidden = false;
+    pencereAcildi();
+  }
+  function ciktiKapat(){ ciktiFon.hidden = true; pencereKapandi(); }
+
+  /* =====================================================================
+     REHBERE KAYDET  (vCard / .vcf)
+     Tarayıcıdan telefon rehberine doğrudan yazma izni yoktur. Bu yüzden
+     seçilen velilerin numaraları standart bir vCard dosyasına yazılıp
+     cihaza verilir; iOS ve Android bu dosyayı açtığında "Tüm Kişileri Ekle"
+     onayı ile hepsini bir kerede rehbere aktarır.
+
+     Şube kimliği bu sürümde AKTIF.sinif'tir ("Anasınıfı/A"); öğrenci kimliği
+     ise ogrenci_id (uuid) — ad değişse bile aktarım kaydı bozulmaz.
+     ===================================================================== */
+  const VC_BICIM_ANAHTAR = 'ogretmen_rehber_bicim_v1';
+  const VC_AKTARIM_ANAHTAR = 'ogretmen_rehber_aktarilan_v1';
+  let vcSecili = new Set();
+  let vcAktarilan = {};
+  let vcKip = 'yeni';   // 'yeni' | 'tumu' | 'hic' | 'elle'
+
+  /* Bu cihazdan daha önce hangi öğrencinin hangi numarasının aktarıldığını
+     saklar. Tarayıcı telefon rehberini OKUYAMAZ; "zaten var mı?" sorusu bu
+     yüzden yalnızca kendi aktarım kaydımız üzerinden yanıtlanır. */
+  function vcAktarimOku(){
+    try{ vcAktarilan = JSON.parse(localStorage.getItem(VC_AKTARIM_ANAHTAR) || '{}') || {}; }
+    catch(e){ vcAktarilan = {}; }
+    if(typeof vcAktarilan !== 'object' || vcAktarilan === null) vcAktarilan = {};
+  }
+  function vcAktarimYaz(){
+    try{ localStorage.setItem(VC_AKTARIM_ANAHTAR, JSON.stringify(vcAktarilan)); }catch(e){}
+  }
+
+  function vcRakam(o){ return telSade(o && o.telefon); }
+  function vcTelefonVar(o){ return telGecerli(vcRakam(o)); }
+  function vcAnahtar(o){
+    return vcSlug(AKTIF ? AKTIF.sinif : '') + '|' + vcSlug(o.ogrenci_id || o.ad_soyad);
+  }
+
+  /* 'yok' | 'yeni' | 'degisti' | 'kayitli' */
+  function vcDurum(o){
+    if(!vcTelefonVar(o)) return 'yok';
+    const k = vcAktarilan[vcAnahtar(o)];
+    if(!k || !k.t) return 'yeni';
+    return k.t === vcRakam(o) ? 'kayitli' : 'degisti';
+  }
+  const VC_ROZET = { yeni:'Yeni', degisti:'Değişti', kayitli:'Aktarıldı', yok:'Tel yok' };
+
+  function vcAktarildiIsaretle(liste){
+    const bugun = new Date().toLocaleDateString('tr-TR');
+    liste.forEach(o => { vcAktarilan[vcAnahtar(o)] = { t: vcRakam(o), z: bugun }; });
+    vcAktarimYaz();
+  }
+
+  function vcKacis(v){
+    return String(v == null ? '' : v)
+      .replace(/\\/g, '\\\\').replace(/\n/g, '\\n')
+      .replace(/,/g, '\\,').replace(/;/g, '\\;');
+  }
+  /* 5xx xxx xx xx -> +905xxxxxxxxx */
+  function vcTelUluslararasi(ham){
+    let d = String(ham || '').replace(/\D/g, '').replace(/^0+/, '');
+    if(!d) return '';
+    if(d.length === 10) return '+90' + d;
+    if(d.length === 12 && d.startsWith('90')) return '+' + d;
+    return '+' + d;
+  }
+  function vcSlug(v){
+    return String(v || '').replace(/\s+/g, '-')
+      .replace(/[^0-9A-Za-zçğıöşüÇĞİÖŞÜ\-]/g, '').toLocaleLowerCase('tr-TR');
+  }
+  /* Şube adını rehber için okunaklı hale getirir:
+       "Anasınıfı/A" -> "Anasınıfı A"   (sınıf düzeyi metinse boşlukla)
+       "1/A"         -> "1A"            (sayıysa bitişik) */
+  function vcSubeEtiketi(){
+    const ham = String(AKTIF ? AKTIF.sinif : '').trim().replace(/\s+/g, ' ');
+    const m = ham.match(/^(.+?)\s*[\/\-.]\s*([A-Za-zÇĞİÖŞÜçğıöşü])$/);
+    if(!m) return ham;
+    const duzey = m[1].trim(), sube = m[2].toLocaleUpperCase('tr-TR');
+    return /^\d+$/.test(duzey) ? (duzey + sube) : (duzey + ' ' + sube);
+  }
+  /* Rehberde görünecek isim */
+  function vcEtiket(o, bicim){
+    const ad = String(o.ad_soyad || 'İsimsiz').trim();
+    const sube = vcSubeEtiketi();
+    if(bicim === 'sade')    return ad + ' Velisi';
+    if(bicim === 'ad-once') return sube ? (ad + ' V. (' + sube + ')') : (ad + ' V.');
+    return sube ? (sube + ' - ' + ad + ' V.') : (ad + ' V.');   // sinif-once (varsayılan)
+  }
+
+  function vcKart(o, bicim, rev){
+    const etiket = vcEtiket(o, bicim);
+    const tel = vcTelUluslararasi(o.telefon);
+    const sinif = String(AKTIF ? AKTIF.sinif : '').trim();
+    const notlar = [
+      'Öğrenci: ' + (o.ad_soyad || '-'),
+      sinif ? 'Şube: ' + sinif : '',
+      (AKTIF && AKTIF.ogretmen_adi) ? 'Sınıf Öğretmeni: ' + AKTIF.ogretmen_adi : '',
+      'Kaynak: ' + ((KURUM.kurum_adi || 'Okul') + (KURUM.egitim_yili ? ' (' + KURUM.egitim_yili + ')' : ''))
+    ].filter(Boolean).join(' · ');
+
+    const uid = 'ogrenci-kayit-' + vcSlug(sinif) + '-' + vcSlug(o.ogrenci_id || o.ad_soyad);
+
+    const L = [];
+    L.push('BEGIN:VCARD');
+    L.push('VERSION:3.0');
+    /* Tüm etiket ada yazılır; böylece rehberde tam istendiği gibi görünür ve sıralanır. */
+    L.push('N:;' + vcKacis(etiket) + ';;;');
+    L.push('FN:' + vcKacis(etiket));
+    if(tel) L.push('TEL;TYPE=CELL,VOICE:' + tel);
+    L.push('ORG:' + vcKacis(KURUM.kurum_adi || 'Okul') + (sinif ? ';' + vcKacis(sinif + ' Şubesi') : ''));
+    L.push('TITLE:' + vcKacis(String(o.ad_soyad || '').trim()) + ' velisi');
+    L.push('NOTE:' + vcKacis(notlar));
+    L.push('CATEGORIES:' + vcKacis('Okul Velileri') + (sinif ? ',' + vcKacis(sinif) : ''));
+    L.push('UID:' + uid);
+    L.push('REV:' + rev);
+    L.push('END:VCARD');
+    return L.join('\r\n');
+  }
+  function vcDosyaMetni(liste, bicim){
+    const rev = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    return liste.map(o => vcKart(o, bicim, rev)).join('\r\n') + '\r\n';
+  }
+
+  /* Dosyayı cihaza teslim et: önce paylaşım tepsisi (iOS'ta en güvenilir yol),
+     desteklenmiyorsa klasik indirme. */
+  async function vcTeslimEt(metin, dosyaAdi){
+    const blob = new Blob([metin], { type:'text/vcard;charset=utf-8' });
+    try{
+      if(typeof File === 'function' && navigator.canShare){
+        const dosya = new File([blob], dosyaAdi, { type:'text/vcard' });
+        if(navigator.canShare({ files:[dosya] })){
+          try{
+            await navigator.share({ files:[dosya] });
+            return 'paylasildi';
+          }catch(err){
+            if(err && err.name === 'AbortError') return 'iptal';
+            /* paylaşım başarısızsa indirmeye düşer */
+          }
+        }
+      }
+    }catch(e){ /* yoksay, indirmeye düş */ }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = dosyaAdi; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    return 'indirildi';
+  }
+  function vcDosyaAdi(){
+    const sinif = String((AKTIF && AKTIF.sinif) || 'Sinif').replace(/[\\/?*[\]:\s]+/g, '-');
+    return sinif + '_Veli_Rehberi.vcf';
+  }
+  function vcMesaj(metin, tip){
+    vcMsg.innerHTML = metin ? '<div class="msg msg-' + (tip || 'bilgi') + '">' + esc(metin) + '</div>' : '';
+  }
+
+  /* Seçeneklerin metni gerçek bir öğrenci adıyla yazılır; böylece ayrı bir
+     önizleme satırına gerek kalmaz, seçicinin kendisi önizleme olur. */
+  function vcOnizleme(){
+    const ornek = OGRENCILER.find(vcTelefonVar) || OGRENCILER[0] || { ad_soyad:'ELİF KAYA' };
+    Array.from(vcBicim.options).forEach(op => { op.textContent = vcEtiket(ornek, op.value); });
+  }
+  function vcSayimlar(){
+    const c = { yeni:0, degisti:0, kayitli:0, yok:0 };
+    OGRENCILER.forEach(o => { c[vcDurum(o)]++; });
+    return c;
+  }
+  function vcOzetGuncelle(){
+    const c = vcSayimlar();
+    const p = [];
+    if(c.yeni)    p.push(c.yeni + ' yeni');
+    if(c.degisti) p.push(c.degisti + ' değişmiş');
+    if(c.kayitli) p.push(c.kayitli + ' aktarılmış');
+    if(c.yok)     p.push(c.yok + ' tel yok');
+    vcOzet.textContent = ((AKTIF && AKTIF.sinif) || 'Şube') + ' · ' + (p.join(' · ') || 'öğrenci yok');
+
+    const yeniSayi = c.yeni + c.degisti;
+    vcYeniBtn.textContent = c.degisti ? ('Yeni+Değişen (' + yeniSayi + ')')
+                                      : (yeniSayi ? ('Yeni (' + yeniSayi + ')') : 'Yeni');
+    const telli = c.yeni + c.degisti + c.kayitli;
+    vcTumuBtn.textContent = telli ? ('Tümü (' + telli + ')') : 'Tümü';
+    return c;
+  }
+  function vcSayacGuncelle(){
+    const n = vcSecili.size;
+    vcSayi.textContent = String(n);
+    vcKaydetBtn.textContent = n ? ('📇 ' + n + ' Kişiyi Rehbere Kaydet') : 'Rehbere Kaydet';
+    vcKaydetBtn.disabled = n === 0;
+    vcYeniBtn.classList.toggle('secili', vcKip === 'yeni');
+    vcTumuBtn.classList.toggle('secili', vcKip === 'tumu');
+    vcHicBtn.classList.toggle('secili', vcKip === 'hic');
+  }
+  function vcYalnizYeniSec(){
+    vcSecili = new Set();
+    OGRENCILER.forEach((o, i) => {
+      const d = vcDurum(o);
+      if(d === 'yeni' || d === 'degisti') vcSecili.add(i);
+    });
+  }
+  function vcListeCiz(){
+    if(!OGRENCILER.length){
+      vcListe.innerHTML = '<div style="text-align:center;padding:20px;color:var(--soft);font-weight:600;">Kayıtlı öğrenci yok.</div>';
+      vcSayacGuncelle();
+      return;
+    }
+    vcOzetGuncelle();
+    vcListe.innerHTML = OGRENCILER.map((o, i) => {
+      const varMi = vcTelefonVar(o);
+      const d = vcDurum(o);
+      const secili = varMi && vcSecili.has(i);
+      return '<label class="vc-satir ' + (varMi ? (secili ? 'secili' : '') : 'pasif') + '">' +
+        '<input type="checkbox" data-sira="' + i + '"' + (secili ? ' checked' : '') + (varMi ? '' : ' disabled') + '>' +
+        '<span class="vc-bilgi"><span class="vc-ad">' + esc(o.ad_soyad || '-') + '</span></span>' +
+        '<span class="vc-rozet ' + d + '">' + VC_ROZET[d] + '</span>' +
+      '</label>';
+    }).join('');
+    vcSayacGuncelle();
+  }
+  function vcYardimAyarla(acik){
+    vcYardim.hidden = !acik;
+    const kart = rehberFon.querySelector('.rehber-modal');
+    if(kart) kart.classList.toggle('yardim-acik', !!acik);
+    vcYardimBtn.classList.toggle('secili', !!acik);
+    if(acik) vcYardim.scrollTop = 0;
+  }
+
+  function rehberAc(){
+    if(!AKTIF || !OGRENCILER.length) return;
+    try{
+      const kayitli = localStorage.getItem(VC_BICIM_ANAHTAR);
+      if(kayitli) vcBicim.value = kayitli;
+    }catch(e){}
+
+    vcAktarimOku();
+    vcKip = 'yeni';
+    vcYalnizYeniSec();
+    vcMesaj('');
+    vcYardimAyarla(false);
+    vcOnizleme();
+    vcListeCiz();
+
+    const c = vcOzetGuncelle();
+    if(vcSecili.size === 0){
+      if(c.kayitli > 0 && c.yeni === 0 && c.degisti === 0){
+        vcMesaj('Telefonu kayıtlı tüm veliler bu cihazdan daha önce aktarılmış. Yine göndermek isterseniz “Tümü”ne dokunun.','ok');
+      }else if(c.yok > 0){
+        vcMesaj('Hiçbir öğrencinin kayıtlı telefonu yok. Numaraları öğrenci kartından ekleyebilirsiniz.','err');
+      }
+    }
+    rehberFon.hidden = false;
+    pencereAcildi();
+    setTimeout(()=>{ try{ rehberKapatBtn.focus(); }catch(e){} }, 30);
+  }
+  function rehberKapat(){ rehberFon.hidden = true; pencereKapandi(); }
+
+  async function vcKaydet(){
+    const liste = Array.from(vcSecili).sort((a,b)=>a-b)
+      .map(i => OGRENCILER[i]).filter(o => o && vcTelefonVar(o));
+    if(!liste.length){ vcMesaj('Rehbere kaydedilecek kişi seçilmedi.','err'); return; }
+
+    const bicim = vcBicim.value;
+    try{ localStorage.setItem(VC_BICIM_ANAHTAR, bicim); }catch(e){}
+
+    vcKaydetBtn.disabled = true;
+    const eski = vcKaydetBtn.textContent;
+    vcKaydetBtn.textContent = 'Hazırlanıyor…';
+    try{
+      const sonuc = await vcTeslimEt(vcDosyaMetni(liste, bicim), vcDosyaAdi());
+      if(sonuc === 'iptal'){
+        vcMesaj('İşlem iptal edildi.');
+      }else if(sonuc === 'paylasildi'){
+        vcAktarildiIsaretle(liste); vcListeCiz();
+        vcMesaj(liste.length + ' kişi paylaşıldı. Açılan listeden “Kişiler”i seçtiyseniz rehberinize eklenmiştir.','ok');
+      }else{
+        vcAktarildiIsaretle(liste); vcListeCiz();
+        vcMesaj(liste.length + ' kişilik dosya indirildi. Dosyaya dokunup “Tüm Kişileri Ekle”yi onaylayın.','ok');
+        vcYardimAyarla(true);
+      }
+    }catch(e){
+      console.error(e);
+      vcMesaj('Dosya oluşturulamadı. Lütfen tekrar deneyin.','err');
+    }finally{
+      vcKaydetBtn.disabled = false;
+      vcKaydetBtn.textContent = eski;
+      vcSayacGuncelle();
+    }
+  }
+
+  /* ---- Tek kişi: öğrenci detay penceresindeki düğme ---- */
+  async function vcTekKisi(btn){
+    const o = ACIK;
+    if(!o || !vcTelefonVar(o)) return;
+    let bicim = 'sinif-once';
+    try{ bicim = localStorage.getItem(VC_BICIM_ANAHTAR) || bicim; }catch(e){}
+
+    btn.disabled = true;
+    const eski = btn.textContent;
+    btn.textContent = '⏳ Hazırlanıyor…';
+    try{
+      const ad = String(o.ad_soyad || 'Veli').replace(/[\\/?*[\]:\s]+/g, '_');
+      const sonuc = await vcTeslimEt(vcDosyaMetni([o], bicim), ad + '_Veli.vcf');
+      vcAktarimOku();
+      if(sonuc === 'iptal'){
+        telMesaj('İşlem iptal edildi.','bilgi');
+      }else if(sonuc === 'paylasildi'){
+        vcAktarildiIsaretle([o]);
+        telMesaj('Paylaşım listesinden “Kişiler”i seçerek rehbere ekleyebilirsiniz.','ok');
+      }else{
+        vcAktarildiIsaretle([o]);
+        telMesaj('Kişi kartı indirildi. Dosyaya dokunarak rehbere ekleyin.','ok');
+      }
+    }catch(e){
+      console.error(e);
+      telMesaj('Kişi kartı oluşturulamadı.','err');
+    }finally{
+      btn.disabled = false;
+      btn.textContent = eski;
+    }
+  }
+
+  /* =====================================================================
+     VELİ NUMARALARINI TOPLU KOPYALAMA
+     ===================================================================== */
+  function kopyaAc(){
+    if(!OGRENCILER.length) return;
+    const gecerli = OGRENCILER.filter(o=>telGecerli(telSade(o.telefon))).length;
+    const eksik = OGRENCILER.length - gecerli;
+    kopyaAlt.textContent = gecerli + ' numara hazır' + (eksik ? ' · ' + eksik + ' öğrencinin numarası yok' : '');
+    kopyaMsg.innerHTML = '';
+    kopyaFon.hidden = false;
+    pencereAcildi();
+  }
+  function kopyaKapat(){ kopyaFon.hidden = true; pencereKapandi(); }
+
+  /** Panoya yazar; eski tarayıcılarda gizli bir alan üzerinden yedek yöntem kullanılır. */
+  function panoyaYaz(metin){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(metin);
+    }
+    return new Promise((coz, red)=>{
+      try{
+        const ta = document.createElement('textarea');
+        ta.value = metin;
+        ta.style.position='fixed'; ta.style.top='-1000px'; ta.setAttribute('readonly','');
+        document.body.appendChild(ta);
+        ta.select(); ta.setSelectionRange(0, metin.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        ok ? coz() : red(new Error('kopyalanamadı'));
+      }catch(e){ red(e); }
+    });
+  }
+
+  async function numaralariKopyala(bicim){
+    const satirlar = [];
+    let eksik = 0;
+    OGRENCILER.forEach(o=>{
+      const t = telSade(o.telefon);
+      if(!telGecerli(t)){ eksik++; return; }
+      satirlar.push(bicim==='sade' ? '+90' + t : (o.ad_soyad||'') + ' — ' + telYaz(t));
+    });
+    if(!satirlar.length){
+      kopyaMsg.innerHTML = '<div class="msg msg-err" style="margin:2px 0 10px;">Kopyalanacak geçerli numara bulunamadı.</div>';
+      return;
+    }
+    try{
+      await panoyaYaz(satirlar.join('\n'));
+      kopyaMsg.innerHTML = '<div class="msg msg-ok" style="margin:2px 0 10px;">✅ ' + satirlar.length + ' numara panoya kopyalandı'
+        + (eksik ? ' · ' + eksik + ' öğrencinin numarası yok' : '') + '.</div>';
+      setTimeout(kopyaKapat, 1300);
+    }catch(e){
+      console.error(e);
+      kopyaMsg.innerHTML = '<div class="msg msg-err" style="margin:2px 0 10px;">Panoya kopyalanamadı. Tarayıcı izin vermiyor olabilir.</div>';
+    }
+  }
+
+  /* =====================================================================
+     DOĞUM GÜNLERİ
+     Liste açılınca hesaplanır: önümüzdeki 7 gün içinde doğum günü olan
+     öğrenciler düğmede ve penceresinde listelenir; bugün doğum günü
+     olan varsa kutlama penceresi kendiliğinden açılır.
+     ===================================================================== */
+  const DG_PENCERE = 7;     // kaç gün öncesinden haber verilsin
+
+  /** Öğrencinin bir sonraki doğum gününe kaç gün kaldığını ve gireceği yaşı hesaplar. */
+  function dogumBilgi(o){
+    if(!o.dogum_tarihi) return null;
+    // "2019-09-05" biçimi UTC olarak okunup saat farkıyla bir gün kaymasın diye elle ayrıştırılır
+    const p = String(o.dogum_tarihi).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const d = p ? new Date(+p[1], +p[2]-1, +p[3]) : new Date(o.dogum_tarihi);
+    if(isNaN(d)) return null;
+    const bugun = new Date(); bugun.setHours(0,0,0,0);
+    let yil = bugun.getFullYear();
+    let gun = new Date(yil, d.getMonth(), d.getDate()); gun.setHours(0,0,0,0);
+    if(gun < bugun){                       // bu yılki geçtiyse gelecek yılı hesapla
+      yil += 1;
+      gun = new Date(yil, d.getMonth(), d.getDate()); gun.setHours(0,0,0,0);
+    }
+    const kalan = Math.round((gun - bugun) / 86400000);
+    return {
+      kalan,
+      aySira: d.getMonth(),
+      yas: yil - d.getFullYear(),
+      tarih: String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0')
+    };
+  }
+
+  function dogumGunleriHesapla(){
+    DG_TUMU = []; DG_YAKLASAN = []; DG_BUGUN = [];
+    OGRENCILER.forEach((o,i)=>{
+      const b = dogumBilgi(o);
+      if(!b) return;
+      DG_TUMU.push({ ogrenci:o, sira:i+1, ...b });
+    });
+    DG_TUMU.sort((a,b)=> a.kalan - b.kalan);
+    DG_YAKLASAN = DG_TUMU.filter(k=> k.kalan <= DG_PENCERE);
+    DG_BUGUN    = DG_TUMU.filter(k=> k.kalan === 0);
+
+    // Düğme, doğum tarihi kayıtlı en az bir öğrenci varsa HER ZAMAN görünür;
+    // bu hafta kutlama varsa sayısı da yazar.
+    dogumBtn.hidden = DG_TUMU.length === 0;
+    dogumBtn.innerHTML = DG_YAKLASAN.length
+      ? '🎉&nbsp;Doğum Günleri (' + DG_YAKLASAN.length + ')'
+      : '🎂&nbsp;Doğum Günleri';
+
+    if(DG_BUGUN.length) setTimeout(kutlamaAc, 450);
+  }
+
+  const dgEtiket = k =>
+    k.kalan===0 ? '🎂 Bugün!' :
+    k.kalan===1 ? '🎉 Yarın'  :
+    k.kalan<=DG_PENCERE ? '⏳ ' + k.kalan + ' gün sonra' : k.kalan + ' gün';
+
+  const dgAy = k => new Date(2000, k.aySira).toLocaleDateString('tr-TR', { month:'long' });
+
+  function dgSatirHTML(k){
+    return `
+      <div class="dg-satir" role="button" tabindex="0" data-dgsira="${k.sira}">
+        <div class="dg-bilgi">
+          <div class="dg-ad">${esc(k.ogrenci.ad_soyad||'—')}</div>
+          <div class="dg-detay">${k.sira}. sıra · ${k.tarih} · ${k.yas} yaşına giriyor</div>
+        </div>
+        <span class="dg-rozet${k.kalan===0 ? ' bugun' : (k.kalan>DG_PENCERE ? ' uzak' : '')}">${dgEtiket(k)}</span>
+      </div>`;
+  }
+
+  function dogumAc(){
+    if(!DG_TUMU.length) return;
+    const sonrakiler = DG_TUMU.filter(k=> k.kalan > DG_PENCERE);
+
+    dgAlt.textContent = DG_YAKLASAN.length
+      ? 'Bu hafta ' + DG_YAKLASAN.length + ' kutlama var'
+      : 'Bu hafta kutlama yok · sıradaki ' + (sonrakiler[0] ? sonrakiler[0].kalan + ' gün sonra' : '—');
+
+    let html = '';
+    if(DG_YAKLASAN.length){
+      html += '<div class="dg-baslik hafta">Önümüzdeki ' + DG_PENCERE + ' gün</div>'
+            + DG_YAKLASAN.map(dgSatirHTML).join('');
+    }
+    // Kalanlar ay ay gruplanır: öğretmen tüm yılı tek ekranda görebilsin.
+    let sonAy = null;
+    sonrakiler.forEach(k=>{
+      const ay = dgAy(k);
+      if(ay !== sonAy){ html += '<div class="dg-baslik">' + esc(ay) + '</div>'; sonAy = ay; }
+      html += dgSatirHTML(k);
+    });
+
+    const tarihsiz = OGRENCILER.length - DG_TUMU.length;
+    html += '<div class="salt-not" style="padding-top:8px;">Bir öğrenciye dokunarak bilgilerini ve veli telefonunu açabilirsiniz.'
+         + (tarihsiz > 0 ? '<br>' + tarihsiz + ' öğrencinin doğum tarihi kayıtlı değil.' : '')
+         + '</div>';
+
+    dgGovde.innerHTML = html;
+    dgFon.hidden = false;
+    pencereAcildi();
+    setTimeout(()=>{ try{ dgKapatBtn.focus(); }catch(e){} }, 30);
+  }
+  function dogumKapat(){ dgFon.hidden = true; pencereKapandi(); }
+
+  /* ---- bugün doğanlar: otomatik kutlama penceresi + kısa melodi ---- */
+  function kutlamaAc(){
+    if(!DG_BUGUN.length) return;
+    kutlamaListe.innerHTML = DG_BUGUN.map(k=>{
+      const link = telAra(k.ogrenci.telefon);
+      return `
+      <div class="kutlama-kart">
+        <div class="kutlama-ad">🎉 ${esc(k.ogrenci.ad_soyad||'')} 🎉</div>
+        <div class="kutlama-not">${k.sira}. sıra · bugün ${k.yas} yaşına girdi</div>
+        ${link ? `<a class="btn-ara" href="${link}">📞 Veliyi Ara</a>` : ''}
+      </div>`;
+    }).join('');
+    kutlamaFon.hidden = false;
+    pencereAcildi();
+    kutlamaSesi();
+  }
+  function kutlamaKapat(){ kutlamaFon.hidden = true; pencereKapandi(); }
+
+  /** Dört notalık kısa kutlama melodisi (ses açık değilse sessizce geçilir). */
+  function kutlamaSesi(){
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      const ctx = new AC();
+      [523.25, 659.25, 783.99, 1046.50].forEach((frekans,i)=>{
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = frekans;
+        gain.gain.setValueAtTime(0.15, ctx.currentTime + i*0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i*0.12 + 0.3);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i*0.12);
+        osc.stop(ctx.currentTime + i*0.12 + 0.3);
+      });
+    }catch(e){}
+  }
+
+  /* =====================================================================
+     YÖNETİCİYE MESAJ
+     Öğretmen yalnızca metin gönderir; şube ve öğretmen adını sunucu
+     kendisi ekler (sınıf kodundan çözer).
+     ===================================================================== */
+  function iletiAc(){
+    if(!AKTIF) return;
+    iletiMetin.value = '';
+    iletiSayac.textContent = '0 / 2000';
+    iletiMsg.innerHTML = '';
+    iletiGonderBtn.disabled = false;
+    iletiGonderBtn.textContent = 'Gönder';
+    iletiAlt.textContent = AKTIF.sube_adi + (AKTIF.ogretmen_adi ? ' · ' + AKTIF.ogretmen_adi : '');
+    iletiGecmisCiz();
+    duyuruArsivCiz();
+    /* Okunmamış bir şey varsa pencere doğrudan onun sekmesinde açılır:
+       telefonda aranan bilgiye tek dokunuşla ulaşılsın. */
+    iletiPaneAc(okunmamisDuyuru() ? 'duyuru' : (okunmamisIletiSayisi() ? 'gecmis' : 'yaz'));
+    iletiFon.hidden = false;
+    pencereAcildi();
+    iletiGecmisiGetir();          // en güncel cevapları çeker, gelince listeyi tazeler
+    if(AKTIF) cevapIzlemeBaslat();  // pencere açıkken daha sık yoklanır
+  }
+  function iletiKapat(){
+    iletiFon.hidden = true;
+    // Pencereyi gören öğretmen cevapları okumuş sayılır: rozet sıfırlanır
+    const enYeni = enYeniCevapZamani();
+    if(enYeni) cevapGorulenYaz(enYeni);
+    iletiRozetGuncelle();
+    if(AKTIF) cevapIzlemeBaslat();   // normal yoklama hızına dön
+    pencereKapandi();
+  }
+  function iletiMesaj(metin, tip){
+    iletiMsg.innerHTML = metin ? `<div class="msg msg-${tip}" style="margin-top:2px;">${esc(metin)}</div>` : '';
+  }
+
+  /* ---- Gönderilen iletiler ve idarenin cevapları ---- */
+  const CEVAP_ANAHTAR = 'ogretmen_cevap_gorulen_v1';   // {sube: son görülen cevap zamanı}
+  let ILETI_GECMIS = [];
+  let GECMIS_YUKLENIYOR = false;
+
+  function cevapAnahtar(){ return AKTIF ? AKTIF.sinif : ''; }
+  function cevapGorulenOku(){
+    try{ return (JSON.parse(localStorage.getItem(CEVAP_ANAHTAR)) || {})[cevapAnahtar()] || ''; }
+    catch(e){ return ''; }
+  }
+  function cevapGorulenYaz(zaman){
+    try{
+      const h = JSON.parse(localStorage.getItem(CEVAP_ANAHTAR)) || {};
+      h[cevapAnahtar()] = zaman;
+      localStorage.setItem(CEVAP_ANAHTAR, JSON.stringify(h));
+    }catch(e){}
+  }
+  /** Bu iletide "yeni" olan bilginin zamanı.
+      - Öğretmenin açtığı yazışmada yeni olan şey İDARENİN CEVABIDIR.
+      - İdarenin açtığı yazışmada yeni olan şey MESAJIN KENDİSİDİR.
+      Yeni bir şey yoksa boş döner. */
+  function iletiYeniZamani(k){
+    if(!k) return '';
+    if(k.kaynak === 'idare') return k.cevap ? '' : (k.gonderme_tarihi || '');
+    return k.cevap ? (k.cevap_tarihi || '') : '';
+  }
+  function enYeniCevapZamani(){
+    return ILETI_GECMIS.reduce((m,k)=>{
+      const t = iletiYeniZamani(k);
+      return (t && t > m) ? t : m;
+    }, '');
+  }
+  function okunmamisIletiSayisi(){
+    const gorulen = cevapGorulenOku();
+    return ILETI_GECMIS.filter(k=>{
+      const t = iletiYeniZamani(k);
+      return t && (!gorulen || t > gorulen);
+    }).length;
+  }
+  /** Okunmamış cevap/mesaj/duyuru varsa mesaj düğmesine kırmızı sayı düşer. */
+  function iletiRozetGuncelle(vurgula){
+    const yeni = okunmamisIletiSayisi();
+    const toplam = yeni + (typeof okunmamisDuyuru === 'function' ? okunmamisDuyuru() : 0);
+    const temel = '✉️&nbsp;<span class="genis">Yöneticiye&nbsp;</span>Mesaj';
+    iletiBtn.innerHTML = toplam
+      ? temel + '<span class="ileti-rozet' + (vurgula ? ' vur' : '') + '">' + toplam + '</span>'
+      : temel;
+    if(typeof sekmeRozetleriGuncelle === 'function') sekmeRozetleriGuncelle();
+    return yeni;
+  }
+
+  /* =====================================================================
+     SINIF LİSTESİ DEĞİŞİKLİK BİLDİRİMİ
+     ---------------------------------------------------------------------
+     Öğretmen listesini açtığında, geçen sefer gördüğü listeye göre neyin
+     değiştiğini bir kez pencere olarak duyurur. Dört durum ayırt edilir:
+       • yeni öğrenci        • kaydı silindi
+       • yedeğe alındı       • şubesi değişti / kaldırıldı
+
+     "Bir kereliğine mahsus" nasıl sağlanıyor?
+      - Duyurulan her öğrencinin kimliği bu cihazda saklanır; aynı öğrenci
+        bir daha uyarı olarak çıkmaz.
+      - Bir şube İLK KEZ açıldığında (cihazda kayıt yoksa) mevcut listenin
+        tamamı sessizce "görüldü" sayılır; yoksa güncellemenin ilk gününde
+        bütün sınıf "yeni öğrenci" diye ekrana dökülürdü. Tek istisna:
+        son günlerde kaydedilmiş BİRKAÇ öğrenci varsa onlar duyurulur.
+     ===================================================================== */
+  const BILINEN_ANAHTAR  = 'ogretmen_ogrenci_bilinen_v1';   // {sube: [id, …]}
+  const AYRILAN_ANAHTAR  = 'ogretmen_ayrilan_gorulen_v1';   // {sube: [id, …]}
+  const YENI_KAYIT_GUN   = 7;    // kaç günlük kayıt "yeni" sayılsın
+  const ILK_ACILIS_SINIR = 5;    // ilk açılışta en çok kaç isim duyurulsun
+  let degisiklikGosterildi = false;
+
+  function degKayitOku(anahtar){
+    try{
+      const h = JSON.parse(localStorage.getItem(anahtar)) || {};
+      const v = h[cevapAnahtar()];
+      return Array.isArray(v) ? v : null;        // null = hiç kayıt yok
+    }catch(e){ return null; }
+  }
+  function degKayitYaz(anahtar, idler){
+    try{
+      const h = JSON.parse(localStorage.getItem(anahtar)) || {};
+      h[cevapAnahtar()] = idler.slice(-300);     // liste sonsuza kadar büyümesin
+      localStorage.setItem(anahtar, JSON.stringify(h));
+    }catch(e){}
+  }
+
+  function tazeKayitMi(o){
+    if(!o || !o.kayit_tarihi) return false;
+    const t = new Date(o.kayit_tarihi).getTime();
+    if(isNaN(t)) return false;
+    return (Date.now() - t) < YENI_KAYIT_GUN * 86400000;
+  }
+
+  function basHarfler(ad){
+    const p = String(ad || '').trim().split(/\s+/).filter(Boolean);
+    if(!p.length) return '?';
+    const ilk = p[0].charAt(0);
+    const son = p.length > 1 ? p[p.length-1].charAt(0) : '';
+    return (ilk + son).toLocaleUpperCase('tr-TR');
+  }
+
+  /** Listeye girenleri ve listeden düşenleri bulur, cihaz kaydını tazeler. */
+  function listeFarkiBul(){
+    const idler = OGRENCILER.map(o => String(o.ogrenci_id));
+    const bilinen = degKayitOku(BILINEN_ANAHTAR);
+
+    if(bilinen === null){                         // bu şube bu cihazda ilk kez açılıyor
+      degKayitYaz(BILINEN_ANAHTAR, idler);
+      const taze = OGRENCILER.filter(tazeKayitMi);
+      return {
+        yeniler: (taze.length && taze.length <= ILK_ACILIS_SINIR) ? taze : [],
+        kaybolanIdler: []
+      };
+    }
+    const yeniler = OGRENCILER.filter(o => bilinen.indexOf(String(o.ogrenci_id)) === -1);
+    const kaybolanIdler = bilinen.filter(id => idler.indexOf(id) === -1);
+    degKayitYaz(BILINEN_ANAHTAR, idler);
+    return { yeniler, kaybolanIdler };
+  }
+
+  /** Silinen ve yedeğe alınanlardan daha önce duyurulmamışlar. */
+  async function ayrilanlariGetir(){
+    let veri;
+    try{
+      const res = await sb.rpc('ogretmen_ayrilan_ogrenciler', {
+        p_sinif:AKTIF.sinif, p_kod:AKTIF.kod
+      });
+      /* Fonksiyon kurulmadıysa (SQL çalıştırılmadıysa) özellik sessizce
+         devre dışı kalır; panelin geri kalanı etkilenmez. */
+      if(res.error){ console.warn('Ayrılan öğrenci bilgisi alınamadı:', res.error.message); return []; }
+      veri = res.data || [];
+    }catch(e){ console.warn('Ayrılan öğrenci bilgisi alınamadı:', e); return []; }
+
+    const tumIdler = veri.map(k => String(k.ogrenci_id));
+    const gorulen = degKayitOku(AYRILAN_ANAHTAR);
+    if(gorulen === null){                          // ilk açılış: geçmişi sessizce işaretle
+      degKayitYaz(AYRILAN_ANAHTAR, tumIdler);
+      return [];
+    }
+    const yeniler = veri.filter(k => gorulen.indexOf(String(k.ogrenci_id)) === -1);
+    /* Görüldü kaydı hemen yazılır: pencere kapatılmasa da tekrar çıkmaz. */
+    degKayitYaz(AYRILAN_ANAHTAR, gorulen.concat(yeniler.map(k => String(k.ogrenci_id))));
+    return yeniler;
+  }
+
+  /** Listeden düşenlerden hangileri "şubesi değiştirildi" durumunda? */
+  async function tasinanlariGetir(kaybolanIdler){
+    if(!kaybolanIdler || !kaybolanIdler.length) return [];
+    try{
+      const res = await sb.rpc('ogretmen_tasinan_ogrenciler', {
+        p_sinif:AKTIF.sinif, p_kod:AKTIF.kod, p_idler:kaybolanIdler.slice(0,200)
+      });
+      if(res.error){ console.warn('Şube değişikliği bilgisi alınamadı:', res.error.message); return []; }
+      return res.data || [];
+    }catch(e){ console.warn('Şube değişikliği bilgisi alınamadı:', e); return []; }
+  }
+
+  async function listeDegisikligiKontrol(){
+    if(degisiklikGosterildi || !AKTIF) return;
+    const fark = listeFarkiBul();
+    const [ayrilanlar, tasinanlar] = await Promise.all([
+      ayrilanlariGetir(),
+      tasinanlariGetir(fark.kaybolanIdler)
+    ]);
+    console.log('[bildirim] şube:', AKTIF.sinif,
+                '| yeni:', fark.yeniler.length,
+                '| ayrılan:', ayrilanlar.length,
+                '| şubesi değişen:', tasinanlar.length);
+    if(!fark.yeniler.length && !ayrilanlar.length && !tasinanlar.length) return;
+    degisiklikGosterildi = true;
+    setTimeout(() => degisiklikGoster(fark.yeniler, ayrilanlar, tasinanlar), 500);
+  }
+
+  /** Tek öğrenci kartı. tur: 'yeni' | 'silindi' | 'yedek' | 'tasindi' */
+  function degisiklikKarti(k, tur){
+    const ad = String(k.ad_soyad || '').trim() || 'Adı belirtilmemiş öğrenci';
+    const no = String(k.okul_no || '').trim();
+    let rozet, aciklama, tarih = '';
+
+    if(tur === 'yeni'){
+      const taze = tazeKayitMi(k);
+      rozet = taze ? 'YENİ ÖĞRENCİ' : 'ŞUBENİZE AKTARILDI';
+      aciklama = taze
+        ? 'Bu öğrenci sınıf listenize eklenmiştir.'
+        : 'Bu öğrenci şube listenize aktarılmıştır.';
+    }else if(tur === 'tasindi'){
+      const yeniSube = String(k.yeni_sinif || '').trim();
+      rozet = 'ŞUBE DEĞİŞİKLİĞİ';
+      aciklama = yeniSube
+        ? '<b>' + esc(yeniSube.replace(/\s*\/\s*/,' ')) + '</b> şubesine aktarıldığı için sınıf listenizden çıkarılmıştır.'
+        : 'Şube kaydı kaldırıldığı için (şubesi atanmamış öğrenciler) listenizden çıkarılmıştır.';
+    }else if(tur === 'yedek'){
+      rozet = 'YEDEĞE ALINDI';
+      aciklama = 'Yedek listesine alındığı için sınıf listenizden çıkarılmıştır.';
+    }else{
+      rozet = 'KAYIT SİLİNDİ';
+      aciklama = 'Kaydı silindiği için sınıf listenizden çıkarılmıştır.';
+      tarih = zamanYaz(k.ayrilma_tarihi);
+    }
+
+    return `
+      <div class="deg-kart ${tur}">
+        <div class="deg-ust">
+          <div class="deg-madalyon">${esc(basHarfler(ad))}</div>
+          <div class="deg-kim">
+            <div class="deg-ad">${esc(ad)}</div>
+            ${no ? `<span class="deg-no">Okul No: ${esc(no)}</span>` : ''}
+          </div>
+          <span class="deg-rozet ${tur}">${rozet}</span>
+        </div>
+        <div class="deg-aciklama">${aciklama}</div>
+        ${tarih ? `<div class="deg-tarih">İşlem tarihi: ${esc(tarih)}</div>` : ''}
+      </div>`;
+  }
+
+  function degisiklikGoster(yeniler, ayrilanlar, tasinanlar){
+    const y = yeniler.length;
+    const dusen = ayrilanlar.length + tasinanlar.length;
+
+    /* Yalnızca listeye katılan varsa pencere yeşil (olumlu), aksi hâlde kırmızı. */
+    if(dusen === 0){
+      degisiklikBas.style.background = '#1F5B4E';
+      degisiklikBas.style.borderBottomColor = '#8CC9B9';
+      degisiklikIkon.textContent = '🎒';
+      degisiklikBaslik.textContent = (y > 1)
+        ? 'Sınıfınıza Yeni Öğrenciler Katıldı' : 'Sınıfınıza Yeni Bir Öğrenci Katıldı';
+      degisiklikAlt.textContent = 'Okul idaresi şube listenize kayıt ekledi.';
+    }else{
+      degisiklikBas.style.background = '#7A2E22';
+      degisiklikBas.style.borderBottomColor = '#E3A79B';
+      degisiklikIkon.textContent = y > 0 ? '🔄' : '📤';
+      degisiklikBaslik.textContent = (y > 0)
+        ? 'Sınıf Listenizde Değişiklik Var'
+        : (dusen > 1 ? 'Öğrenciler Listenizden Çıkarıldı' : 'Bir Öğrenci Listenizden Çıkarıldı');
+      degisiklikAlt.textContent = (y > 0)
+        ? y + ' öğrenci eklendi, ' + dusen + ' öğrenci çıkarıldı.'
+        : 'Okul idaresi şube listenizde değişiklik yaptı.';
+    }
+
+    degisiklikListe.innerHTML =
+      yeniler.map(k => degisiklikKarti({ ad_soyad:k.ad_soyad, okul_no:k.okul_no,
+                                         kayit_tarihi:k.kayit_tarihi }, 'yeni')).join('')
+      + tasinanlar.map(k => degisiklikKarti(k, 'tasindi')).join('')
+      + ayrilanlar.map(k => degisiklikKarti(k, k.neden === 'yedek' ? 'yedek' : 'silindi')).join('');
+
+    degisiklikFon.hidden = false;
+    pencereAcildi();
+    degisiklikSes(dusen === 0);
+    if(navigator.vibrate){ try{ navigator.vibrate([40,60,40]); }catch(e){} }
+  }
+
+  function degisiklikKapat(){
+    degisiklikFon.hidden = true;
+    pencereKapandi();
+    duyuruSiradakiniAc();          // sırada duyuru varsa şimdi gösterilir
+  }
+
+  /* Kısa bildirim sesi. iOS'ta ses ancak bir dokunuştan sonra çalabildiği
+     için hata yutulur; sessiz kalırsa uyarı yine ekranda görünür. */
+  function kisaSes(notalar, tip){
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      const ctx = new AC();
+      if(ctx.state === 'suspended' && ctx.resume){ try{ ctx.resume(); }catch(e){} }
+      notalar.forEach((f,i) => {
+        const t0 = ctx.currentTime + i * 0.18;
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = tip || 'sine';
+        osc.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.13, t0 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.40);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(t0); osc.stop(t0 + 0.42);
+      });
+      setTimeout(()=>{ try{ ctx.close(); }catch(e){} }, 1200);
+    }catch(e){}
+  }
+  function degisiklikSes(yukselen){ kisaSes(yukselen ? [440.00, 659.25] : [587.33, 440.00], 'sine'); }
+
+  /* =====================================================================
+     İDAREDEN DUYURULAR
+     Görülmemiş duyurular liste açılır açılmaz sırayla pencere olarak
+     gösterilir; "Okudum" denince sunucuya görülme kaydı düşer (yönetici
+     hangi şubenin gördüğünü panelinden izler). Tümü, mesaj penceresindeki
+     "Duyurular" sekmesinde tarih–saatiyle arşivlenir.
+     ===================================================================== */
+  let DUYURULAR = [];        // şubeye gelen tüm duyurular (arşiv)
+  let DUYURU_KUYRUK = [];    // sırayla gösterilecek görülmemişler
+  let DUYURU_AKTIF = null;   // ekranda duran duyuru
+  let DUYURU_YUKLENDI = false;
+
+  function duyuruDuzey(d){
+    const l = String(d && d.duzey || 'bilgi');
+    return (l === 'onemli' || l === 'guncelleme') ? l : 'bilgi';
+  }
+  function duyuruRozetAdi(l){
+    return l === 'onemli' ? 'ÖNEMLİ' : (l === 'guncelleme' ? 'GÜNCELLEME' : 'BİLGİ');
+  }
+  function duyuruSimge(l){ return l === 'onemli' ? '❗' : (l === 'guncelleme' ? '✨' : '📢'); }
+  function okunmamisDuyuru(){ return DUYURULAR.filter(d => !d.gorulme_tarihi).length; }
+
+  async function duyurulariGetir(){
+    if(!AKTIF) return;
+    try{
+      const res = await sb.rpc('ogretmen_duyurular', { p_sinif:AKTIF.sinif, p_kod:AKTIF.kod });
+      if(res.error){ console.warn('Duyurular alınamadı:', res.error.message); return; }
+      DUYURULAR = res.data || [];
+      duyuruArsivCiz();
+      iletiRozetGuncelle();
+
+      if(!DUYURU_YUKLENDI){
+        DUYURU_YUKLENDI = true;
+        DUYURU_KUYRUK = DUYURULAR.filter(d => !d.gorulme_tarihi).slice()
+          .sort((a,b)=> String(a.olusturma_tarihi||'').localeCompare(String(b.olusturma_tarihi||'')));
+        /* Liste değişikliği penceresi kapanınca sıra duyuruya gelir;
+           değişiklik yoksa duyuru doğrudan açılır. */
+        if(DUYURU_KUYRUK.length) setTimeout(duyuruSiradakiniAc, 900);
+      }
+    }catch(e){ console.warn('Duyurular alınamadı:', e); }
+  }
+
+  function duyuruSiradakiniAc(){
+    if(!DUYURU_KUYRUK.length || !degisiklikFon.hidden) return;   // önce değişiklik penceresi
+    const d = DUYURU_KUYRUK.shift();
+    DUYURU_AKTIF = d;
+    const lvl = duyuruDuzey(d);
+
+    duyuruPBas.style.background = lvl === 'onemli' ? '#7A2E22'
+                                : (lvl === 'guncelleme' ? '#1F5B4E' : '#312E81');
+    duyuruPBas.style.borderBottomColor = lvl === 'onemli' ? '#E3A79B'
+                                : (lvl === 'guncelleme' ? '#8CC9B9' : '#818CF8');
+    duyuruPIkon.textContent = duyuruSimge(lvl);
+    duyuruPBaslik.textContent = d.baslik || 'Duyuru';
+    duyuruPAlt.textContent = duyuruRozetAdi(lvl) + ' · ' + zamanYaz(d.olusturma_tarihi);
+    duyuruPMetin.textContent = d.metin || '';
+    duyuruPSayac.textContent = DUYURU_KUYRUK.length ? (DUYURU_KUYRUK.length + ' duyuru daha var') : '';
+    duyuruPKapatBtn.textContent = DUYURU_KUYRUK.length ? 'Okudum, sıradaki' : 'Okudum';
+
+    duyuruFon.hidden = false;
+    pencereAcildi();
+    kisaSes(lvl === 'onemli' ? [523.25, 523.25, 698.46] : [523.25, 698.46], 'triangle');
+    if(navigator.vibrate){ try{ navigator.vibrate(lvl === 'onemli' ? [60,70,60] : [45]); }catch(e){} }
+  }
+
+  /** "Okudum": görülme kaydı arka planda gönderilir, sıradaki duyuru gelir. */
+  function duyuruOkundu(){
+    const d = DUYURU_AKTIF;
+    DUYURU_AKTIF = null;
+    if(d && AKTIF){
+      sb.rpc('ogretmen_duyuru_gorundu', {
+        p_sinif:AKTIF.sinif, p_kod:AKTIF.kod, p_duyuru_id:d.id
+      }).then(r => { if(r && r.error) console.warn('Görülme kaydı yazılamadı:', r.error.message); })
+        .catch(e => console.warn('Görülme kaydı yazılamadı:', e));
+
+      const k = DUYURULAR.find(x => x.id === d.id);
+      if(k) k.gorulme_tarihi = new Date().toISOString();
+      duyuruArsivCiz();
+      iletiRozetGuncelle();
+    }
+    if(DUYURU_KUYRUK.length){ duyuruSiradakiniAc(); }
+    else { duyuruFon.hidden = true; pencereKapandi(); }
+  }
+
+  /** Mesaj penceresindeki "Duyurular" sekmesi (en yeni üstte). */
+  function duyuruArsivCiz(){
+    if(!duyuruArsiv) return;
+    if(!DUYURULAR.length){
+      duyuruArsiv.innerHTML = '<div class="pane-bos">Şu an görüntülenecek duyuru yok.<br>'
+        + 'Okul idaresi duyuru yayınladığında burada görünür.</div>';
+      return;
+    }
+    duyuruArsiv.innerHTML = DUYURULAR.map(d => {
+      const lvl = duyuruDuzey(d);
+      return `
+        <div class="duyuru-kart ${lvl}${d.gorulme_tarihi ? '' : ' yeni'}">
+          <div class="duyuru-ust">
+            <span class="duyuru-rozet ${lvl}">${duyuruRozetAdi(lvl)}</span>
+            <span class="duyuru-baslik">${esc(d.baslik || 'Duyuru')}</span>
+            <span class="duyuru-tarih">${esc(zamanYaz(d.olusturma_tarihi))}</span>
+          </div>
+          <p class="duyuru-metin">${esc(d.metin || '')}</p>
+        </div>`;
+    }).join('');
+  }
+
+  /* =====================================================================
+     İLETİ MERKEZİ SEKMELERİ
+     ===================================================================== */
+  function iletiPaneAc(ad){
+    if(!iletiSekmeler) return;
+    iletiSekmeler.querySelectorAll('.ileti-sekme').forEach(b => {
+      b.classList.toggle('aktif', b.getAttribute('data-pane') === ad);
+    });
+    paneYaz.classList.toggle('aktif', ad === 'yaz');
+    paneDuyuru.classList.toggle('aktif', ad === 'duyuru');
+    paneGecmis.classList.toggle('aktif', ad === 'gecmis');
+    /* "Gönder" düğmesi yalnızca yazma sekmesinde anlamlı. */
+    iletiGonderAlan.hidden = (ad !== 'yaz');
+    /* Kayan öğe .modal'ın kendisidir; sekme değişince başa sarılır. */
+    const kutu = iletiFon.querySelector('.modal');
+    if(kutu) kutu.scrollTop = 0;
+  }
+
+  function sekmeRozetleriGuncelle(){
+    const d = okunmamisDuyuru();
+    const i = okunmamisIletiSayisi();
+    if(sekmeDuyuruRozet){ sekmeDuyuruRozet.textContent = d; sekmeDuyuruRozet.hidden = !d; }
+    if(sekmeIletiRozet){ sekmeIletiRozet.textContent = i; sekmeIletiRozet.hidden = !i; }
+  }
+
+  /* ---- Ekranın altında beliren bildirim ---- */
+  let BILDIRIM_ZAMAN = null;
+  function bildirimGoster(baslik, alt){
+    bildirimYazi.innerHTML = esc(baslik) + (alt ? '<span>' + esc(alt) + '</span>' : '');
+    bildirim.hidden = false;
+    clearTimeout(BILDIRIM_ZAMAN);
+    BILDIRIM_ZAMAN = setTimeout(bildirimGizle, 9000);
+  }
+  function bildirimGizle(){ bildirim.hidden = true; clearTimeout(BILDIRIM_ZAMAN); }
+
+  /* ---- Cevap yoklaması: sayfa açıkken idarenin cevabı kendiliğinden düşer ---- */
+  let CEVAP_ZAMANLAYICI = null;
+  let CEVAP_DINLEYICI = null;
+  /* Yoklama aralıkları uzatıldı: 10/4 saniye, panel açık her öğretmende
+     saatte 360-900 istek demekti. Sekmeye dönüldüğünde ve mesaj penceresi
+     açıldığında zaten anında kontrol ediliyor. */
+  const CEVAP_ARALIK = 45000;      // normalde 45 sn
+  const CEVAP_ARALIK_ACIK = 12000; // mesaj penceresi açıkken 12 sn — cevap anında düşsün
+
+  function cevapIzlemeBaslat(){
+    cevapIzlemeDurdur();
+    const aralik = (iletiFon && !iletiFon.hidden) ? CEVAP_ARALIK_ACIK : CEVAP_ARALIK;
+    CEVAP_ZAMANLAYICI = setInterval(()=>{ if(!document.hidden) iletiGecmisiGetir(); }, aralik);
+    CEVAP_DINLEYICI = ()=>{ if(!document.hidden) iletiGecmisiGetir(); };   // sekmeye dönünce hemen kontrol
+    window.addEventListener('focus', CEVAP_DINLEYICI);
+    document.addEventListener('visibilitychange', CEVAP_DINLEYICI);
+  }
+  function cevapIzlemeDurdur(){
+    if(CEVAP_ZAMANLAYICI){ clearInterval(CEVAP_ZAMANLAYICI); CEVAP_ZAMANLAYICI = null; }
+    if(CEVAP_DINLEYICI){
+      window.removeEventListener('focus', CEVAP_DINLEYICI);
+      document.removeEventListener('visibilitychange', CEVAP_DINLEYICI);
+      CEVAP_DINLEYICI = null;
+    }
+    bildirimGizle();
+  }
+
+  async function iletiGecmisiGetir(){
+    if(!AKTIF || GECMIS_YUKLENIYOR) return;
+    GECMIS_YUKLENIYOR = true;
+    try{
+      const { data, error } = await sb.rpc('ogretmen_iletilerim_sinif', {
+        p_sinif:AKTIF.sinif, p_kod:AKTIF.kod
+      });
+      if(error) throw error;
+      const oncekiYeni = ILETI_GECMIS.length ? okunmamisIletiSayisi() : -1;
+      ILETI_GECMIS = data || [];
+
+      if(!iletiFon.hidden){
+        // Pencere zaten açıksa cevaplar okunmuş sayılır, bildirim gösterilmez
+        iletiGecmisCiz();
+        const enYeni = enYeniCevapZamani();
+        if(enYeni) cevapGorulenYaz(enYeni);
+        iletiRozetGuncelle();
+      } else {
+        const yeni = iletiRozetGuncelle(oncekiYeni >= 0 && true);
+        if(yeni > oncekiYeni && oncekiYeni >= 0){
+          const son = ILETI_GECMIS.filter(k=> iletiYeniZamani(k))
+            .sort((a,b)=> iletiYeniZamani(b).localeCompare(iletiYeniZamani(a)))[0];
+          const idareMesaji = son && son.kaynak === 'idare';
+          const baslik = idareMesaji ? 'İdareden mesaj geldi' : 'İdareden cevap geldi';
+          const ozet = son ? String(idareMesaji ? son.ileti : son.cevap || '').slice(0,90) : '';
+          bildirimGoster(baslik, ozet);
+        }
+      }
+    }catch(e){
+      console.error(e);   // eski kurulumda fonksiyon yoksa sessizce geçilir
+    }finally{ GECMIS_YUKLENIYOR = false; }
+  }
+
+  function iletiGecmisCiz(){
+    if(typeof sekmeRozetleriGuncelle === 'function') sekmeRozetleriGuncelle();
+    if(!ILETI_GECMIS.length){
+      iletiGecmis.innerHTML = '<div class="pane-bos">Henüz yazışmanız yok.<br>'
+        + 'Gönderdiğiniz iletiler, idarenin cevapları ve idarenin size açtığı '
+        + 'mesajlar burada görünür.</div>';
+      return;
+    }
+    const gorulen = cevapGorulenOku();
+    iletiGecmis.innerHTML =
+      `<div class="gec-baslik">Yazışmalarınız
+         <button class="gec-temizle" id="gecTemizleBtn">🗑 Tümünü temizle</button>
+       </div>` +
+      ILETI_GECMIS.map(k=>{
+        const t = iletiYeniZamani(k);
+        const yeniMi = t && (!gorulen || t > gorulen);
+        /* İki yön var: yazışmayı öğretmen mi açtı, idare mi? İdare açtıysa
+           üstteki metin idarenin, alttaki cevap öğretmenindir. */
+        const idareden = (k.kaynak === 'idare');
+        const ustEtiket = idareden ? '📨 İdareden mesaj' : 'İletiniz';
+        const cevapEtiket = idareden ? '↩️ Cevabınız' : '↩️ İdarenin cevabı';
+        const bekleme = idareden
+          ? `<div class="gec-cevapla">
+               <button type="button" class="btn-cevapla" data-cevapla="${esc(k.id)}">↩️ Cevap Yaz</button>
+             </div>`
+          : '<div class="gec-bekle">⏳ Henüz cevaplanmadı.</div>';
+        return `
+        <div class="gec-kart${yeniMi ? ' yeni' : ''}${idareden ? ' idareden' : ''}">
+          <div class="gec-ust">
+            <span class="et">${ustEtiket}</span>
+            <span class="gec-tarih">${esc(zamanYaz(k.gonderme_tarihi))}</span>
+            <button class="gec-sil" data-sil="${esc(k.id)}" title="Bu iletiyi listemden kaldır"
+                    aria-label="İletiyi listeden kaldır">✕</button>
+          </div>
+          <p class="gec-metin">${esc(k.ileti||'')}</p>
+          ${k.cevap
+            ? `<div class="gec-cevap">
+                 <div class="et2">${cevapEtiket}
+                   <span class="gec-tarih">${esc(zamanYaz(k.cevap_tarihi))}</span></div>
+                 <p class="gec-metin">${esc(k.cevap)}</p>
+               </div>`
+            : bekleme}
+        </div>`;
+      }).join('');
+  }
+
+  /** İdarenin açtığı bir mesaja kart içinde cevap kutusu açar. */
+  function cevapKutusuAc(id, kart){
+    if(!kart || kart.querySelector('.cevap-kutu')) return;
+    const alan = kart.querySelector('.gec-cevapla');
+    if(!alan) return;
+    alan.innerHTML =
+      '<div class="cevap-kutu">'
+      + '<textarea class="cevap-alan" maxlength="2000" placeholder="Cevabınızı yazın…" '
+      + 'autocapitalize="sentences"></textarea>'
+      + '<div class="cevap-dugmeler">'
+      + '<button type="button" class="btn-cevap-gonder" data-cevapgonder="' + esc(id) + '">Cevabı Gönder</button>'
+      + '<button type="button" class="btn-cevap-vazgec">Vazgeç</button>'
+      + '</div><div class="cevap-msg"></div></div>';
+    const ta = alan.querySelector('.cevap-alan');
+    if(ta) ta.focus();
+  }
+
+  async function cevabiGonder(id, kart){
+    if(!AKTIF || !kart) return;
+    const kutu = kart.querySelector('.cevap-kutu');
+    if(!kutu) return;
+    const ta = kutu.querySelector('.cevap-alan');
+    const uyari = kutu.querySelector('.cevap-msg');
+    const btn = kutu.querySelector('.btn-cevap-gonder');
+    const metin = (ta.value || '').trim();
+    if(metin.length < 2){ uyari.textContent = 'Lütfen cevabınızı yazın.'; return; }
+    btn.disabled = true; btn.textContent = 'Gönderiliyor…';
+    try{
+      const { data, error } = await sb.rpc('ogretmen_ileti_cevapla_sinif', {
+        p_sinif:AKTIF.sinif, p_kod:AKTIF.kod, p_ileti_id:id, p_cevap:metin
+      });
+      if(error) throw error;
+      const c = Array.isArray(data) ? data[0] : data;
+      if(!c || !c.basarili){
+        uyari.textContent = (c && c.mesaj) || 'Cevap gönderilemedi.';
+        btn.disabled = false; btn.textContent = 'Cevabı Gönder';
+        return;
+      }
+      iletiMesaj('✅ ' + (c.mesaj || 'Cevabınız iletildi.'), 'ok');
+      await iletiGecmisiGetir();
+      iletiGecmisCiz();
+    }catch(e){
+      console.error(e);
+      uyari.textContent = 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.';
+      btn.disabled = false; btn.textContent = 'Cevabı Gönder';
+    }
+  }
+
+  /* ---- İletiyi kendi listesinden kaldırma ----
+     Kalıcı silme değildir: ileti ve cevabı okul idaresinde durmaya devam
+     eder, yalnızca öğretmenin listesinden düşer. */
+  async function iletiGizle(id){
+    if(!AKTIF) return;
+    try{
+      const { data, error } = await sb.rpc('ogretmen_ileti_gizle_sinif', {
+        p_sinif:AKTIF.sinif, p_kod:AKTIF.kod, p_ileti_id:id
+      });
+      if(error) throw error;
+      const c = Array.isArray(data) ? data[0] : data;
+      if(!c || !c.basarili){ iletiMesaj((c && c.mesaj) || 'İleti kaldırılamadı.','err'); return; }
+      ILETI_GECMIS = ILETI_GECMIS.filter(k=>k.id !== id);
+      iletiGecmisCiz();
+      iletiRozetGuncelle();
+    }catch(e){
+      console.error(e);
+      iletiMesaj('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.','err');
+    }
+  }
+
+  async function iletiGecmisiTemizle(){
+    if(!AKTIF || !ILETI_GECMIS.length) return;
+    if(!confirm('Gönderdiğiniz ' + ILETI_GECMIS.length + ' ileti listenizden kaldırılacak.\n\n'
+      + 'İletiler ve idarenin cevapları okul yönetiminde durmaya devam eder; yalnızca bu ekrandan silinir.\n\nDevam edilsin mi?')) return;
+    try{
+      const { data, error } = await sb.rpc('ogretmen_iletilerim_temizle_sinif', {
+        p_sinif:AKTIF.sinif, p_kod:AKTIF.kod
+      });
+      if(error) throw error;
+      const c = Array.isArray(data) ? data[0] : data;
+      if(!c || !c.basarili){ iletiMesaj((c && c.mesaj) || 'Liste temizlenemedi.','err'); return; }
+      ILETI_GECMIS = [];
+      iletiGecmisCiz();
+      iletiRozetGuncelle();
+      iletiMesaj('✅ ' + (c.adet || 0) + ' ileti listenizden kaldırıldı.','ok');
+    }catch(e){
+      console.error(e);
+      iletiMesaj('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.','err');
+    }
+  }
+
+  function zamanYaz(iso){
+    if(!iso) return '';
+    const d = new Date(iso);
+    if(isNaN(d)) return '';
+    return d.toLocaleDateString('tr-TR') + ' ' + d.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'});
+  }
+
+  async function iletiGonder(){
+    if(!AKTIF) return;
+    const metin = iletiMetin.value.trim();
+    if(metin.length < 3){ iletiMesaj('Lütfen mesajınızı yazın.','err'); iletiMetin.focus(); return; }
+    iletiMesaj('','');
+    iletiGonderBtn.disabled = true; iletiGonderBtn.textContent = 'Gönderiliyor…';
+    try{
+      const { data, error } = await sb.rpc('ogretmen_ileti_gonder_sinif', {
+        p_sinif:AKTIF.sinif, p_kod:AKTIF.kod, p_ileti:metin
+      });
+      if(error) throw error;
+      const c = Array.isArray(data) ? data[0] : data;
+      if(!c || !c.basarili){ iletiMesaj((c && c.mesaj) || 'Mesaj gönderilemedi.','err'); return; }
+      iletiMetin.value = '';
+      iletiSayac.textContent = '0 / 2000';
+      iletiMesaj('✅ Mesajınız okul idaresine iletildi.','ok');
+      iletiGonderBtn.textContent = 'Gönderildi';
+      iletiGecmisiGetir();
+      setTimeout(iletiKapat, 1400);
+    }catch(e){
+      console.error(e);
+      iletiMesaj('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.','err');
+    }finally{
+      if(iletiGonderBtn.textContent !== 'Gönderildi'){
+        iletiGonderBtn.disabled = false; iletiGonderBtn.textContent = 'Gönder';
+      }
+    }
+  }
+
+  /* =====================================================================
+     AKTİVİTE KAYDI
+     Panel açıkken sunucuya düzenli aralıkla sinyal gönderilir; yönetici
+     ekranındaki "en son ne zaman girdi, ne kadar kaldı" özeti buradan
+     çıkar. Sekme arka plandayken sinyal durur, süre de durur.
+     Kurulum: supabase/supabase-ogretmen-aktivite.sql
+     ===================================================================== */
+  const AKTIVITE_ARALIK = 60000;       // 60 saniye
+  let aktiviteOturumId = null;
+  let aktiviteSayac = null;
+
+  async function aktiviteBaslat(){
+    if(!AKTIF || !AKTIF.sinif || !AKTIF.kod) return;
+    try{
+      const { data, error } = await sb.rpc('ogretmen_oturum_baslat', {
+        p_sinif: AKTIF.sinif,
+        p_kod: AKTIF.kod,
+        p_tarayici: navigator.userAgent
+      });
+      if(error) throw error;
+      aktiviteOturumId = data || null;
+      if(aktiviteOturumId) aktiviteSayacBaslat();
+    }catch(e){
+      /* Aktivite kaydı ikincil bir özelliktir: SQL dosyası kurulmadıysa ya da
+         bağlantı yoksa panel normal çalışmaya devam etmeli. */
+      console.debug('aktivite kaydı başlatılamadı', e && e.message);
+    }
+  }
+
+  async function aktiviteSinyal(){
+    if(!aktiviteOturumId || !AKTIF || !AKTIF.kod) return;
+    if(document.visibilityState !== 'visible') return;   // arka planda sayma
+    try{
+      await sb.rpc('ogretmen_oturum_sinyal', { p_oturum_id: aktiviteOturumId, p_kod: AKTIF.kod });
+    }catch(e){ /* sessiz geç */ }
+  }
+
+  function aktiviteSayacBaslat(){
+    aktiviteSayacDurdur();
+    aktiviteSayac = setInterval(aktiviteSinyal, AKTIVITE_ARALIK);
+  }
+  function aktiviteSayacDurdur(){
+    if(aktiviteSayac){ clearInterval(aktiviteSayac); aktiviteSayac = null; }
+  }
+  function aktiviteBitir(){
+    aktiviteSayacDurdur();
+    aktiviteOturumId = null;
+  }
+
+  /* Sekmeye geri dönüldüğünde bir sinyal gönderip sayacı tazele. */
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState === 'visible' && aktiviteOturumId) aktiviteSinyal();
+  });
+  /* Sayfa kapanırken son bir sinyal (tarayıcı izin verirse). */
+  window.addEventListener('pagehide', aktiviteSinyal);
+
+  /* =====================================================================
+     YAZDIRMA — DÜZ LİSTE (uygulamadaki sınıf listesi biçimi)
+     ===================================================================== */
+  function antetHTML(){
+    const s = sayilar(OGRENCILER);
+    const logo = logoOk ? (KURUM.logo||'') : '';
+    return `
+      <div style="display:flex; align-items:center; gap:12px; border-bottom:2px solid #101B33; padding-bottom:10px; margin-bottom:14px;">
+        ${logo ? `<img src="${esc(logo)}" style="width:66px;height:66px;border-radius:50%;object-fit:cover;border:2px solid #C9A227;">` : ''}
+        <div style="flex:1;">
+          <div style="font-family:Georgia,serif; font-size:17px; color:#101B33; font-weight:bold;">${esc(KURUM.kurum_adi||'')}</div>
+          <div style="font-size:12px; color:#101B33; font-weight:600; margin-top:2px;">${esc(AKTIF.sube_adi)}${KURUM.egitim_yili ? ' · '+esc(KURUM.egitim_yili) : ''}</div>
+          ${AKTIF.ogretmen_adi ? `<div style="font-family:Georgia,serif; font-style:italic; font-size:12.5px; color:#1F7A6C; font-weight:700; margin-top:2px;">Sınıf Öğretmeni: ${esc(AKTIF.ogretmen_adi)}</div>` : ''}
+          <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-top:1px;">
+            <span style="font-size:11px; color:#6B7280;">${s.toplam} öğrenci · ${s.erkek} erkek · ${s.kiz} kız · ${s.ozel} özel durum · ${s.yabanci} yabancı</span>
+            <span style="font-size:11px; color:#6B7280; white-space:nowrap;">${new Date().toLocaleDateString('tr-TR')}</span>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function duzListeHTML(){
+    const hucre = 'border:1px solid #C9C4B4; padding:5px 7px;';
+    const bas = 'padding:6px 7px; text-align:left; border:1px solid #101B33;';
+    const satirlar = OGRENCILER.map((o,i)=>`
+      <tr>
+        <td style="${hucre}">${i+1}</td>
+        <td style="${hucre}">${esc(o.ad_soyad||'')}</td>
+        <td style="${hucre}">${esc(o.cinsiyet||'')}</td>
+        <td style="${hucre}">${esc(tarihTR(o.dogum_tarihi))}</td>
+        <td style="${hucre}">${esc(o.telefon||'')}</td>
+        <td style="${hucre}">${esc(o.baba_adi||'')}</td>
+        <td style="${hucre}">${esc(o.anne_adi||'')}</td>
+        <td style="${hucre}">${esc(o.ozel_durum||'')}</td>
+      </tr>`).join('') || '<tr><td colspan="8" style="text-align:center;padding:16px;border:1px solid #C9C4B4;">Öğrenci yok</td></tr>';
+
+    return `
+      <div class="print-liste">
+        ${antetHTML()}
+        <table>
+          <thead>
+            <tr class="bosluk"><td colspan="8"></td></tr>
+            <tr style="background:#101B33; color:#fff;">
+              <th style="${bas} width:34px;">Sıra</th>
+              <th style="${bas}">Ad Soyad</th>
+              <th style="${bas} width:58px;">Cinsiyet</th>
+              <th style="${bas} width:74px;">Doğum Tarihi</th>
+              <th style="${bas} width:82px;">Veli Telefonu</th>
+              <th style="${bas}">Baba Adı</th>
+              <th style="${bas}">Anne Adı</th>
+              <th style="${bas}">Özel Durum</th>
+            </tr>
+          </thead>
+          <tfoot><tr><td colspan="8"></td></tr></tfoot>
+          <tbody>${satirlar}</tbody>
+        </table>
+        <div style="display:flex; justify-content:flex-end; margin-top:10mm; page-break-inside:avoid;">
+          <div style="text-align:center; font-size:11px; color:#101B33;">
+            <div style="border-top:1px solid #9CA3AF; width:52mm; margin-bottom:4px;"></div>
+            <div style="font-weight:700;">${esc(AKTIF.ogretmen_adi||'')}</div>
+            <div style="color:#6B7280;">Sınıf Öğretmeni</div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  /* =====================================================================
+     YAZDIRMA — FOTOĞRAFLI LİSTE
+     Ölçüler ve kart tasarımı, uygulamadaki "Resimli Sınıf Listesi"
+     çıktısıyla birebir aynıdır.
+     ===================================================================== */
+  const SAYFA_KAPASITE = 30;
+
+  function gridOlc(gap){
+    gap = gap || 2.2;
+    const sayfaW = 198 - 10, sayfaH = 283;
+    const gridH = sayfaH - 33 - 8 - 8;
+    const kolon = 6, satir = Math.ceil(SAYFA_KAPASITE/kolon);
+    return { kolon, satir,
+             hucreW:(sayfaW - gap*(kolon-1))/kolon,
+             hucreH:(gridH - gap*(satir-1))/satir };
+  }
+
+  function kartHTML(o, sira, fotoW, fotoH, adFont){
+    const renk = cinsRenk(o), bg = cinsBg(o);
+    const foto = (FOTOLAR && FOTOLAR[o.ogrenci_id]) || '';
+    const num = Math.max(4.2, adFont*1.55);
+    return `
+  <div style="position:relative; height:100%; box-sizing:border-box; border:0.22mm solid #E2DFCB; border-radius:2.2mm; background:#fff; box-shadow:0 0.5mm 1.4mm rgba(16,27,51,.10); overflow:hidden; display:flex; flex-direction:column; align-items:center;">
+    <div style="width:100%; height:1.4mm; background:${renk}; flex-shrink:0;"></div>
+    <div style="position:absolute; top:1.9mm; left:1.9mm; width:${num.toFixed(2)}mm; height:${num.toFixed(2)}mm; border-radius:50%; background:#101B33; border:0.3mm solid #C9A227; color:#fff; font-weight:700; font-size:${(num*0.52).toFixed(2)}mm; display:flex; align-items:center; justify-content:center; z-index:2; box-shadow:0 0.3mm 0.6mm rgba(0,0,0,.25);">${sira}</div>
+    <div style="flex:1; min-height:0; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:1.8mm 1.6mm 0;">
+      <div style="width:${fotoW.toFixed(2)}mm; height:${fotoH.toFixed(2)}mm; border-radius:0.8mm; overflow:hidden; background:${bg}; border:0.4mm solid ${renk}; box-sizing:border-box; flex-shrink:0;">
+        ${foto
+          ? `<img src="${esc(foto)}" style="width:100%; height:100%; object-fit:cover; display:block;">`
+          : `<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:${(fotoW*0.5).toFixed(2)}mm;">🧑</div>`}
+      </div>
+    </div>
+    <div style="width:100%; padding:1.2mm 1.4mm 1.6mm; text-align:center; flex-shrink:0; box-sizing:border-box;">
+      <div style="font-size:${adFont.toFixed(2)}mm; font-weight:700; color:#101B33; line-height:1.15; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${esc(o.ad_soyad||'')}</div>
+    </div>
+  </div>`;
+  }
+
+  function resimliAntetHTML(baslik){
+    const s = sayilar(OGRENCILER);
+    const logo = logoOk ? (KURUM.logo||'') : '';
+    const rozet = (ico, deger, etiket, bg, fg)=>
+      `<span style="display:inline-flex; align-items:center; gap:1.1mm; background:${bg}; color:${fg}; font-size:2.5mm; font-weight:700; padding:0.9mm 2.6mm; border-radius:5mm; white-space:nowrap;">${ico} ${deger} ${etiket}</span>`;
+    return `
+  <div style="background:#fff; padding:3.4mm 5mm; display:flex; align-items:flex-start; gap:4mm; border-bottom:0.4mm solid #E2DFCB;">
+    ${logo ? `<img src="${esc(logo)}" style="width:14mm; height:14mm; border-radius:50%; object-fit:cover; border:0.5mm solid #C9A227; flex-shrink:0;">` : ''}
+    <div style="flex:1; min-width:0;">
+      <div style="font-family:Georgia,serif; font-size:4.2mm; color:#101B33; font-weight:bold; line-height:1.15;">${esc(KURUM.kurum_adi||'')}</div>
+      <div style="font-size:2.9mm; color:#946B00; font-weight:700; margin-top:0.6mm;">${esc(baslik)}</div>
+      ${AKTIF.ogretmen_adi ? `<div style="font-family:Georgia,serif; font-style:italic; font-size:2.7mm; color:#2F7A6B; font-weight:700; margin-top:0.5mm;">Sınıf Öğretmeni: ${esc(AKTIF.ogretmen_adi)}</div>` : ''}
+      <div style="display:flex; flex-wrap:wrap; gap:1.6mm; margin-top:2mm;">
+        ${rozet('👥', s.toplam, 'Öğrenci', '#F1F2F4', '#101B33')}
+        ${rozet('♂', s.erkek, 'Erkek', '#EAF1FE', '#2F6FE0')}
+        ${rozet('♀', s.kiz, 'Kız', '#FCEAF6', '#D6389E')}
+        ${s.ozel ? rozet('⭐', s.ozel, 'Özel Durum', '#FBF3DC', '#946B00') : ''}
+        ${s.yabanci ? rozet('🌍', s.yabanci, 'Yabancı', '#E4F5F1', '#2F7A6B') : ''}
+      </div>
+    </div>
+    <div style="text-align:right; flex-shrink:0;">
+      <div style="font-size:2.3mm; color:#6B7280; font-weight:600;">${new Date().toLocaleDateString('tr-TR')}</div>
+      <div style="font-size:2mm; color:#9CA3AF; margin-top:0.8mm; letter-spacing:.05em; text-transform:uppercase;">Fotoğraflı Sınıf Listesi</div>
+    </div>
+  </div>
+  <div style="height:0.6mm; background:linear-gradient(90deg,#C9A227,#E9C866 50%,#C9A227);"></div>`;
+  }
+
+  function resimliAltBilgiHTML(baslik){
+    return `
+  <div style="height:0.6mm; background:#C9A227; flex-shrink:0;"></div>
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:4mm; padding:2mm 5mm; background:#F7F5EC; flex-shrink:0;">
+    <div style="font-size:2.3mm; color:#6B7280; font-weight:600; white-space:nowrap;">${esc(KURUM.kurum_adi||'')} · ${esc(baslik)}</div>
+    <div style="font-size:2.3mm; color:#374151; font-weight:600; white-space:nowrap; display:flex; align-items:center;">Sınıf Öğretmeni İmza:<span style="display:inline-block; width:34mm; border-bottom:0.3mm solid #9CA3AF; margin-left:1.6mm;">&nbsp;</span></div>
+    <div style="font-size:2.1mm; color:#9CA3AF; white-space:nowrap;">Basım: ${new Date().toLocaleDateString('tr-TR')}</div>
+  </div>`;
+  }
+
+  function resimliListeHTML(){
+    const gap = 2.2;
+    const { kolon, hucreW, hucreH } = gridOlc(gap);
+    const ORAN = 3/4, BUYUTME = 1.2;
+    let fotoW = Math.min(hucreW*0.62*BUYUTME, hucreH*0.52*BUYUTME*ORAN);
+    fotoW = Math.max(7, fotoW);
+    const fotoH = fotoW/ORAN;
+    const adFont = Math.max(2.0, Math.min(3.1, hucreW*0.088));
+
+    const parcalar = [];
+    for(let i=0;i<OGRENCILER.length;i+=SAYFA_KAPASITE) parcalar.push(OGRENCILER.slice(i, i+SAYFA_KAPASITE));
+    if(!parcalar.length) parcalar.push([]);
+
+    return parcalar.map((sayfa,p)=>{
+      const baslik = parcalar.length>1 ? AKTIF.sube_adi+' — '+(p+1)+'/'+parcalar.length+'. Sayfa' : AKTIF.sube_adi;
+      const sonMu = p === parcalar.length-1;
+      const kartlar = sayfa.length
+        ? sayfa.map((o,i)=>kartHTML(o, p*SAYFA_KAPASITE+i+1, fotoW, fotoH, adFont)).join('')
+        : '<div style="grid-column:1/-1; text-align:center; color:#999; padding:40px 0;">Öğrenci yok</div>';
+      return `
+  <div class="print-sayfa ${sonMu ? '' : 'kesme'}">
+    <div style="width:100%; height:100%; display:flex; flex-direction:column; overflow:hidden;">
+      ${resimliAntetHTML(baslik)}
+      <div style="flex:1; min-height:0; display:grid; grid-template-columns:repeat(${kolon},1fr); grid-auto-rows:${hucreH.toFixed(2)}mm; align-content:flex-start; gap:${gap}mm; padding:4mm 5mm; box-sizing:border-box; background:#FBFAF6;">
+        ${kartlar}
+      </div>
+      ${resimliAltBilgiHTML(baslik)}
+    </div>
+  </div>`;
+    }).join('');
+  }
+
+  /* ------------------------------ yazdırma akışı ------------------------------ */
+  async function gorselleriBekle(kok, azami){
+    const imgler = Array.from(kok.querySelectorAll('img'));
+    if(!imgler.length) return;
+    const hepsi = Promise.all(imgler.map(im => im.complete ? Promise.resolve()
+      : new Promise(res=>{ im.onload=res; im.onerror=res; })));
+    await Promise.race([hepsi, new Promise(res=>setTimeout(res, azami||8000))]);
+  }
+
+  async function yazdir(html, btn){
+    const eski = btn.innerHTML;
+    btn.disabled = true; btn.textContent = 'Hazırlanıyor…';
+    try{
+      await Promise.race([logoReady, new Promise(r=>setTimeout(r,4000))]);
+      printArea.innerHTML = html;
+      await gorselleriBekle(printArea);
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      window.print();
+    } finally { btn.disabled = false; btn.innerHTML = eski; }
+  }
+
+  async function fotografliYazdir(btn){
+    if(!OGRENCILER.length) return;
+    const d = btn || fotoYazdirBtn;
+    const eski = d.innerHTML;
+    if(!FOTOLAR){
+      d.disabled = true; d.textContent = 'Fotoğraflar yükleniyor…';
+      try{ await fotograflariYukle(); }
+      catch(e){
+        console.error(e);
+        d.disabled=false; d.innerHTML=eski;
+        alert('Fotoğraflar yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.');
+        return;
+      }
+      d.disabled=false; d.innerHTML=eski;
+    }
+    await yazdir(resimliListeHTML(), d);
+  }
+
+  /* =====================================================================
+     EXCEL
+     ===================================================================== */
+  function excelAktar(){
+    if(!window.XLSX){ alert('Excel kütüphanesi yüklenemedi. Sayfayı yenileyin.'); return; }
+    if(!OGRENCILER.length) return;
+
+    const s = sayilar(OGRENCILER), SUTUN = 8;
+    const cerceve = {
+      top:{style:'thin',color:{rgb:'E2DFCB'}}, bottom:{style:'thin',color:{rgb:'E2DFCB'}},
+      left:{style:'thin',color:{rgb:'E2DFCB'}}, right:{style:'thin',color:{rgb:'E2DFCB'}}
+    };
+    const stBaslik   = { font:{bold:true,color:{rgb:'FFFFFF'},sz:14}, fill:{fgColor:{rgb:'101B33'}}, alignment:{horizontal:'center',vertical:'center'}, border:cerceve };
+    const stOgretmen = { font:{bold:true,color:{rgb:'946B00'},sz:11}, fill:{fgColor:{rgb:'FBF3DC'}}, alignment:{horizontal:'center',vertical:'center'}, border:cerceve };
+    const stSol   = { font:{bold:true,color:{rgb:'101B33'},sz:10}, alignment:{horizontal:'left',vertical:'center'} };
+    const stSag   = { font:{italic:true,color:{rgb:'6B7280'},sz:10}, alignment:{horizontal:'right',vertical:'center'} };
+    const stKolon = { font:{bold:true,color:{rgb:'FFFFFF'},sz:11}, fill:{fgColor:{rgb:'101B33'}}, alignment:{horizontal:'center',vertical:'center'}, border:cerceve };
+    const stCift  = { font:{color:{rgb:'101B33'},sz:11}, fill:{fgColor:{rgb:'FBFAF6'}}, alignment:{horizontal:'center',vertical:'center'}, border:cerceve };
+    const stTek   = { font:{color:{rgb:'101B33'},sz:11}, fill:{fgColor:{rgb:'FFFFFF'}}, alignment:{horizontal:'center',vertical:'center'}, border:cerceve };
+    const stImza  = { font:{bold:true,color:{rgb:'101B33'},sz:10}, alignment:{horizontal:'center',vertical:'center'} };
+    const stImzaAlt = { font:{color:{rgb:'6B7280'},sz:9}, alignment:{horizontal:'center',vertical:'center'} };
+
+    const serit = (metin, stil)=>{
+      const r = [{v:metin,t:'s',s:stil}];
+      for(let i=1;i<SUTUN;i++) r.push({v:'',t:'s',s:stil});
+      return r;
+    };
+
+    const bugun = new Date().toLocaleDateString('tr-TR');
+    const anaBaslik = ((KURUM.kurum_adi ? KURUM.kurum_adi+' — ' : '') + AKTIF.sube_adi).toLocaleUpperCase('tr-TR');
+
+    const veri = [];
+    veri.push(serit(anaBaslik, stBaslik));
+    veri.push(serit('Sınıf Öğretmeni: ' + (AKTIF.ogretmen_adi || '—'), stOgretmen));
+    veri.push([
+      {v:`Mevcut: ${s.toplam} öğrenci  (Kız: ${s.kiz} / Erkek: ${s.erkek})`, t:'s', s:stSol},
+      {v:'',t:'s',s:stSol},{v:'',t:'s',s:stSol},{v:'',t:'s',s:stSol},
+      {v:`Liste Tarihi: ${bugun}`, t:'s', s:stSag},
+      {v:'',t:'s',s:stSag},{v:'',t:'s',s:stSag},{v:'',t:'s',s:stSag}
+    ]);
+    veri.push([]);
+    veri.push([
+      {v:'Sıra',t:'s',s:stKolon},{v:'Ad Soyad',t:'s',s:stKolon},{v:'Cinsiyet',t:'s',s:stKolon},
+      {v:'Doğum Tarihi',t:'s',s:stKolon},{v:'Veli Telefonu',t:'s',s:stKolon},
+      {v:'Baba Adı',t:'s',s:stKolon},{v:'Anne Adı',t:'s',s:stKolon},{v:'Özel Durum',t:'s',s:stKolon}
+    ]);
+
+    OGRENCILER.forEach((o,i)=>{
+      const st = i%2===0 ? stCift : stTek;
+      const stAd = { ...st, alignment:{horizontal:'left',vertical:'center'}, font:{...st.font, bold:true} };
+      veri.push([
+        {v:i+1,t:'n',s:st},
+        {v:o.ad_soyad||'—',t:'s',s:stAd},
+        {v:o.cinsiyet||'—',t:'s',s:st},
+        {v:tarihTR(o.dogum_tarihi)||'—',t:'s',s:st},
+        {v:o.telefon||'—',t:'s',s:st},
+        {v:o.baba_adi||'—',t:'s',s:st},
+        {v:o.anne_adi||'—',t:'s',s:st},
+        {v:o.ozel_durum||'—',t:'s',s:st}
+      ]);
+    });
+
+    const imza = veri.length + 2;
+    veri.push([]); veri.push([]);
+    veri.push([{v:'',t:'s'},{v:'',t:'s'},{v:'',t:'s'},{v:'',t:'s'},{v:'',t:'s'},
+               {v:AKTIF.ogretmen_adi||'',t:'s',s:stImza},{v:'',t:'s'},{v:'',t:'s'}]);
+    veri.push([{v:'',t:'s'},{v:'',t:'s'},{v:'',t:'s'},{v:'',t:'s'},{v:'',t:'s'},
+               {v:'Sınıf Öğretmeni',t:'s',s:stImzaAlt},{v:'',t:'s'},{v:'',t:'s'}]);
+
+    const ws = window.XLSX.utils.aoa_to_sheet(veri);
+    ws['!merges'] = [
+      {s:{r:0,c:0},e:{r:0,c:7}}, {s:{r:1,c:0},e:{r:1,c:7}},
+      {s:{r:2,c:0},e:{r:2,c:3}}, {s:{r:2,c:4},e:{r:2,c:7}},
+      {s:{r:imza,c:5},e:{r:imza,c:7}}, {s:{r:imza+1,c:5},e:{r:imza+1,c:7}}
+    ];
+    ws['!cols'] = [{wch:7},{wch:30},{wch:10},{wch:14},{wch:16},{wch:20},{wch:20},{wch:22}];
+    ws['!rows'] = [{hpt:28},{hpt:20},{hpt:18},{hpt:8},{hpt:22}];
+
+    const dosya = (AKTIF.sube_adi + (AKTIF.ogretmen_adi ? ' '+AKTIF.ogretmen_adi : ''))
+      .replace(/[\\/?*[\]:]/g,'-').replace(/\s+/g,'_');
+    const sayfaAdi = AKTIF.sube_adi.replace(/[\\/?*[\]:]/g,'-').slice(0,31);
+    const wb = window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(wb, ws, sayfaAdi);
+    window.XLSX.writeFile(wb, dosya + '_Ogrenci_Listesi.xlsx');
+  }
+
+  /* =====================================================================
+     ANA EKRANA EKLEME (PWA)
+     Service worker yalnızca kurulabilirlik ve bağlantı koptuğunda son
+     sayfanın açılması içindir; strateji "önce ağ" olduğu için yeni sürüm
+     yüklediğinizde kimsede eski sayfa asılı kalmaz.
+     ===================================================================== */
+  const KUR_ERTELE_ANAHTAR = 'ogretmen_kurulum_ertele_v1';   // ✕ ile ertelenme zamanı
+  const KUR_ERTELE_GUN = 14;
+  let KURULUM_OLAYI = null;
+
+  if('serviceWorker' in navigator && location.protocol !== 'file:'){
+    window.addEventListener('load', ()=>{
+      navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Service worker kaydedilemedi:', e));
+    });
+  }
+
+  /** Uygulama zaten ana ekrandan (tam ekran) açılmışsa kurulum önerilmez. */
+  function kuruluMu(){
+    try{
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }catch(e){ return false; }
+  }
+  function kurErtelendiMi(){
+    try{
+      const t = parseInt(localStorage.getItem(KUR_ERTELE_ANAHTAR) || '0', 10);
+      if(!t) return false;
+      return (Date.now() - t) < KUR_ERTELE_GUN * 86400000;   // süresi dolunca yeniden sorulur
+    }catch(e){ return false; }
+  }
+
+  window.addEventListener('beforeinstallprompt', e=>{
+    e.preventDefault();
+    KURULUM_OLAYI = e;
+    kurSeritGoster();
+  });
+  /* Kurulduğunda şerit gizlenir. KALICI bir işaret YAZILMAZ: kullanıcı
+     kısayolu silerse tarayıcı beforeinstallprompt olayını yeniden
+     gönderir ve şerit tekrar çıkabilir. */
+  window.addEventListener('appinstalled', ()=>{
+    KURULUM_OLAYI = null;
+    kurSerit.hidden = true;
+    try{ localStorage.removeItem(KUR_ERTELE_ANAHTAR); }catch(e){}
+  });
+
+  function kurSeritGoster(){
+    if(sonucAlan.hidden) return;              // yalnızca liste ekranında
+    kurSerit.hidden = !(KURULUM_OLAYI && !kuruluMu() && !kurErtelendiMi());
+    kurLink.hidden = kuruluMu();              // alttaki bağlantı kurulu değilse hep durur
+  }
+
+  /** Alttaki "ana ekrana ekle" bağlantısı: tarayıcı izin veriyorsa doğrudan
+      kurar, vermiyorsa elle ekleme adımlarını gösterir. */
+  async function kurulumBaslat(){
+    if(KURULUM_OLAYI){
+      kurSerit.hidden = true;
+      try{ KURULUM_OLAYI.prompt(); await KURULUM_OLAYI.userChoice; }catch(e){}
+      KURULUM_OLAYI = null;
+      return;
+    }
+    const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    kurAdim.innerHTML = iOS
+      ? '<li>Alttaki <b>Paylaş</b> düğmesine (kare içinden çıkan ok) dokunun.</li>'
+        + '<li>Listeden <b>Ana Ekrana Ekle</b> seçeneğini seçin.</li>'
+        + '<li><b>Ekle</b> deyin — panel simgesi ana ekranınıza gelir.</li>'
+      : '<li>Tarayıcının sağ üstündeki <b>⋮</b> menüsünü açın.</li>'
+        + '<li><b>Ana ekrana ekle</b> (bazı sürümlerde <b>Uygulamayı yükle</b>) seçeneğine dokunun.</li>'
+        + '<li><b>Ekle</b> deyin — panel simgesi ana ekranınıza gelir.</li>';
+    kurNot.textContent = kuruluMu()
+      ? 'Bu panel şu an zaten ana ekrandan açılmış görünüyor.'
+      : 'Kısayolu daha önce sildiyseniz tarayıcı bir süre "ekle" önerisini tekrar göstermeyebilir; yukarıdaki adımlarla her zaman elle ekleyebilirsiniz.';
+    kurFon.hidden = false;
+    pencereAcildi();
+  }
+  function kurulumKapat(){ kurFon.hidden = true; pencereKapandi(); }
+
+  /* ------------------------------ olaylar ------------------------------ */
+  kurBtn.addEventListener('click', kurulumBaslat);
+  kurLink.addEventListener('click', e=>{ e.preventDefault(); kurulumBaslat(); });
+  kurKapatBtn.addEventListener('click', ()=>{
+    kurSerit.hidden = true;
+    try{ localStorage.setItem(KUR_ERTELE_ANAHTAR, String(Date.now())); }catch(e){}
+  });
+  kurFonKapatBtn.addEventListener('click', kurulumKapat);
+  kurFon.addEventListener('click', e=>{ if(e.target===kurFon) kurulumKapat(); });
+
+  acBtn.addEventListener('click', ()=>listeyiGetir(false));
+  kodInput.addEventListener('keydown', e=>{ if(e.key==='Enter') listeyiGetir(false); });
+  degistirBtn.addEventListener('click', ()=>{
+    kopyaKapat();
+    ciktiKapat();
+    kutlamaKapat();
+    dogumKapat();
+    iletiKapat();
+    detayKapat();
+    kayitSil();
+    AKTIF=null; OGRENCILER=[]; FOTOLAR=null;
+    girisEkraninaDon();
+    kodInput.value = '';
+    mesaj('','');
+    window.scrollTo({ top:0, behavior:'smooth' });
+  });
+  segListe.addEventListener('click', ()=>{ GORUNUM='liste'; gorunumCiz(); });
+  segFoto .addEventListener('click', ()=>{ GORUNUM='foto';  gorunumCiz(); });
+  let araZaman = null;
+  araInput.addEventListener('input', ()=>{ clearTimeout(araZaman); araZaman = setTimeout(gorunumCiz, 180); });
+  /* --- detay penceresi --- */
+  listeGorunum.addEventListener('click', e=>{
+    const b = e.target.closest('[data-sira]');
+    if(!b) return;
+    detayAc(OGRENCILER[parseInt(b.dataset.sira,10)-1]);
+  });
+  fotoGorunum.addEventListener('click', e=>{
+    const k = e.target.closest('.foto-kart');
+    if(!k) return;
+    detayAc(OGRENCILER[parseInt(k.dataset.sira,10)-1]);
+  });
+  listeGorunum.addEventListener('keydown', e=>{
+    if(e.key!=='Enter' && e.key!==' ') return;
+    const b = e.target.closest('[data-sira]');
+    if(!b) return;
+    e.preventDefault();
+    detayAc(OGRENCILER[parseInt(b.dataset.sira,10)-1]);
+  });
+  fotoGorunum.addEventListener('keydown', e=>{
+    if(e.key!=='Enter' && e.key!==' ') return;
+    const k = e.target.closest('.foto-kart');
+    if(!k) return;
+    e.preventDefault();
+    detayAc(OGRENCILER[parseInt(k.dataset.sira,10)-1]);
+  });
+  bildirim.addEventListener('click', e=>{
+    if(e.target.closest('#bildirimKapat')) return;
+    bildirimGizle();
+    iletiAc();
+  });
+  bildirimKapat.addEventListener('click', e=>{ e.stopPropagation(); bildirimGizle(); });
+
+  numaraBtn.addEventListener('click', kopyaAc);
+  sayfaNumara.addEventListener('click', ()=>{ ciktiKapat(); setTimeout(kopyaAc, 120); });
+  kopyaKapatBtn.addEventListener('click', kopyaKapat);
+  kopyaFon.addEventListener('click', e=>{ if(e.target===kopyaFon) kopyaKapat(); });
+  kopyaNumara.addEventListener('click', ()=>numaralariKopyala('sade'));
+  kopyaAdNumara.addEventListener('click', ()=>numaralariKopyala('adli'));
+
+  ciktiBtn.addEventListener('click', ciktiAc);
+  ciktiKapatBtn.addEventListener('click', ciktiKapat);
+  ciktiFon.addEventListener('click', e=>{ if(e.target===ciktiFon) ciktiKapat(); });
+  sayfaExcel.addEventListener('click', ()=>{ ciktiKapat(); excelAktar(); });
+  sayfaYazdir.addEventListener('click', ()=>{ if(OGRENCILER.length) yazdir(duzListeHTML(), sayfaYazdir); });
+  sayfaFoto.addEventListener('click', ()=>fotografliYazdir(sayfaFoto));
+  /* Çıktı penceresi kapanırken pencereKapandi() bir history.back() kuyruğa alır.
+     Rehber penceresi HEMEN açılırsa, gecikmeli gelen popstate olayı yeni açılan
+     pencereyi anında kapatır (ekranda hiçbir şey olmamış gibi görünür). Bu yüzden
+     "Veli Numaralarını Kopyala" ile aynı yol izlenir: kısa bir gecikmeyle açılır. */
+  sayfaRehber.addEventListener('click', ()=>{ ciktiKapat(); setTimeout(rehberAc, 120); });
+
+  /* ---- Rehbere Kaydet penceresi ---- */
+  rehberKapatBtn.addEventListener('click', rehberKapat);
+  rehberFon.addEventListener('click', e=>{ if(e.target===rehberFon) rehberKapat(); });
+  vcKaydetBtn.addEventListener('click', vcKaydet);
+  vcBicim.addEventListener('change', vcOnizleme);
+  vcListe.addEventListener('change', e=>{
+    const kutu = e.target.closest('input[type="checkbox"]');
+    if(!kutu) return;
+    const i = Number(kutu.dataset.sira);
+    if(kutu.checked) vcSecili.add(i); else vcSecili.delete(i);
+    vcKip = 'elle';
+    const satir = kutu.closest('.vc-satir');
+    if(satir) satir.classList.toggle('secili', kutu.checked);
+    vcSayacGuncelle();
+  });
+  vcYeniBtn.addEventListener('click', ()=>{
+    vcKip = 'yeni'; vcYalnizYeniSec(); vcListeCiz();
+    if(vcSecili.size === 0) vcMesaj('Aktarılacak yeni veya değişmiş numara yok.');
+  });
+  vcTumuBtn.addEventListener('click', ()=>{
+    vcKip = 'tumu';
+    vcSecili = new Set();
+    OGRENCILER.forEach((o,i)=>{ if(vcTelefonVar(o)) vcSecili.add(i); });
+    vcListeCiz();
+  });
+  vcHicBtn.addEventListener('click', ()=>{ vcKip = 'hic'; vcSecili = new Set(); vcListeCiz(); });
+  vcYardimBtn.addEventListener('click', ()=>vcYardimAyarla(vcYardim.hidden));
+  vcSifirlaBtn.addEventListener('click', ()=>{
+    vcAktarilan = {}; vcAktarimYaz();
+    vcKip = 'yeni'; vcYalnizYeniSec(); vcListeCiz(); vcYardimAyarla(false);
+    vcMesaj('Aktarım kaydı sıfırlandı; tüm veliler yeniden “yeni” olarak işaretlendi.','ok');
+  });
+
+  dogumBtn.addEventListener('click', dogumAc);
+  dgKapatBtn.addEventListener('click', dogumKapat);
+  dgFon.addEventListener('click', e=>{ if(e.target===dgFon) dogumKapat(); });
+  dgGovde.addEventListener('click', e=>{
+    const r = e.target.closest('[data-dgsira]');
+    if(!r) return;
+    const o = OGRENCILER[parseInt(r.dataset.dgsira,10)-1];
+    dogumKapat();
+    detayAc(o);
+  });
+  dgGovde.addEventListener('keydown', e=>{
+    if(e.key!=='Enter' && e.key!==' ') return;
+    const r = e.target.closest('[data-dgsira]');
+    if(!r) return;
+    e.preventDefault();
+    const o = OGRENCILER[parseInt(r.dataset.dgsira,10)-1];
+    dogumKapat();
+    detayAc(o);
+  });
+  kutlamaKapatBtn.addEventListener('click', kutlamaKapat);
+  kutlamaFon.addEventListener('click', e=>{ if(e.target===kutlamaFon) kutlamaKapat(); });
+
+  iletiBtn.addEventListener('click', iletiAc);
+  iletiKapatBtn.addEventListener('click', iletiKapat);
+  iletiFon.addEventListener('click', e=>{ if(e.target===iletiFon) iletiKapat(); });
+  iletiGonderBtn.addEventListener('click', iletiGonder);
+  iletiMetin.addEventListener('input', ()=>{ iletiSayac.textContent = iletiMetin.value.length + ' / 2000'; });
+  iletiGecmis.addEventListener('click', e=>{
+    if(e.target.closest('#gecTemizleBtn')){ iletiGecmisiTemizle(); return; }
+    const ac = e.target.closest('[data-cevapla]');
+    if(ac){ cevapKutusuAc(ac.dataset.cevapla, ac.closest('.gec-kart')); return; }
+    const gon = e.target.closest('[data-cevapgonder]');
+    if(gon){ cevabiGonder(gon.dataset.cevapgonder, gon.closest('.gec-kart')); return; }
+    if(e.target.closest('.btn-cevap-vazgec')){ iletiGecmisCiz(); return; }
+    const sil = e.target.closest('[data-sil]');
+    if(sil) iletiGizle(sil.dataset.sil);
+  });
+
+  /* Pencere içi sekmeler */
+  iletiSekmeler.addEventListener('click', e=>{
+    const b = e.target.closest('.ileti-sekme');
+    if(b) iletiPaneAc(b.getAttribute('data-pane'));
+  });
+
+  /* Duyuru penceresi: dışına dokunmak KAPATMAZ — okunma kaydı "Okudum"
+     düğmesiyle düşer, kazara kapatıp duyuruyu kaçırmak istemeyiz. */
+  duyuruPKapatBtn.addEventListener('click', duyuruOkundu);
+
+  degisiklikKapatBtn.addEventListener('click', degisiklikKapat);
+  degisiklikFon.addEventListener('click', e=>{ if(e.target===degisiklikFon) degisiklikKapat(); });
+
+  detayKapatBtn.addEventListener('click', detayKapat);
+  detayFon.addEventListener('click', e=>{ if(e.target===detayFon) detayKapat(); });
+  document.addEventListener('keydown', e=>{
+    if(e.key!=='Escape') return;
+    if(!kutlamaFon.hidden) kutlamaKapat();
+    else if(!ciktiFon.hidden) ciktiKapat();
+    else if(!rehberFon.hidden) rehberKapat();
+    else if(!iletiFon.hidden) iletiKapat();
+    else if(!detayFon.hidden) detayKapat();
+    else if(!dgFon.hidden) dogumKapat();
+  });
+  detayGovde.addEventListener('click', e=>{
+    const rehberBtn = e.target.closest('#telRehberBtn');
+    if(rehberBtn){ vcTekKisi(rehberBtn); return; }
+    if(e.target.closest('#telDuzenleBtn')){
+      DUZENLE = true; duzenKipiCiz(); telMesaj('','');
+      const inp = $('telInput'); if(inp){ inp.focus(); inp.select(); }
+    } else if(e.target.closest('#telVazgec')){
+      DUZENLE = false; detayCiz();
+    } else if(e.target.closest('#telKaydet')){
+      telefonKaydet();
+    }
+  });
+  detayGovde.addEventListener('keydown', e=>{
+    if(e.key==='Enter' && e.target && e.target.id==='telInput'){ e.preventDefault(); telefonKaydet(); }
+  });
+
+  excelBtn.addEventListener('click', excelAktar);
+  yazdirBtn.addEventListener('click', ()=>{ if(OGRENCILER.length) yazdir(duzListeHTML(), yazdirBtn); });
+  fotoYazdirBtn.addEventListener('click', ()=>fotografliYazdir(fotoYazdirBtn));
+
+  /* Dar ekranda arama kutusu sekmelerle aynı satırda olduğu için kısa metin kullanılır */
+  const darEkran = window.matchMedia('(max-width: 720px)');
+  function araYerTutucu(){ araInput.placeholder = darEkran.matches ? 'Ara…' : 'Öğrenci ara…'; }
+  araYerTutucu();
+  if(darEkran.addEventListener) darEkran.addEventListener('change', araYerTutucu);
+  else if(darEkran.addListener) darEkran.addListener(araYerTutucu);
+
+  subeleriYukle();
+  kurumYukle();
+})();
+</script>
+</body>
+</html>

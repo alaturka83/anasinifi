@@ -1,0 +1,1105 @@
+/* ============================================================
+   MOBİL OPTİMİZASYON — TÜM SİSTEM
+   Öğrenci Kayıt ve Kimlik Sistemi
+
+   Bu dosya css/style.css'ten SONRA yüklenir ve YALNIZCA dar ekran
+   (telefon/küçük tablet) medya sorgularının içinde kural tanımlar.
+   Bu nedenle:
+     • Masaüstü görünümü (>900px) hiçbir şekilde değişmez.
+     • Hiçbir işlev, ayar, veri alanı veya buton kaldırılmaz —
+       yalnızca yerleşim, boyut ve dokunma hedefleri uyarlanır.
+
+   İÇİNDEKİLER
+     1) Genel taban (taşma güvenliği, dokunma hedefleri)
+     2) Giriş (login) ekranı
+     3) Üst bar ve çekmece (drawer) menü
+     4) Sayfa başlıkları, araç çubukları, yapışkan arama
+     5) Geniş tablolar → KART görünümü (öğrenci listesi vb.)
+     6) Kontrol paneli / hızlı işlemler / istatistik
+     7) Yeni Kayıt & Düzenle formu
+     8) Kimlik kartı ekranları
+     9) Şube Kuraları
+    10) Sınıf Dağılımı
+    11) Toplu fotoğraf
+    12) Ayarlar
+    13) Pop-up / modal pencereler
+    14) Bildirim (toast), altbilgi ve güvenli alan
+============================================================ */
+
+
+/* ============================================================
+   1) GENEL TABAN
+============================================================ */
+@media (max-width:900px){
+
+  /* Hiçbir ızgara/flex hücresi ekranı yatayda taşırmasın.
+     NOT: overflow-x:hidden yerine clip kullanılır — hidden, gövdede bir
+     kaydırma bağlamı oluşturup üst bardaki position:sticky davranışını
+     bozabiliyor; clip ise kaydırma bağlamı yaratmaz. Desteklemeyen eski
+     tarayıcılarda kural yok sayılır, bir şey bozulmaz. */
+  body{ overflow-x:clip; }
+  .main > *, .card > *, .page > *{ min-width:0; }
+  img, table, pre{ max-width:100%; }
+
+  /* Uzun T.C./telefon/e-posta gibi kırılamayan metinler kartı taşırmasın. */
+  .mono{ word-break:break-word; }
+
+  /* Dokunulabilir her şeyde ışık/gecikme sorununu kaldır. */
+  a, button, .nav-item, .action-tile, .pill[onclick], .stat-chip[ondblclick],
+  .ayarlar-subnav-item, .tab-btn, .icon-btn{ -webkit-tap-highlight-color:rgba(31,122,108,.15); }
+
+  /* Telefonda :hover "yapışır"; dokunduktan sonra öğe vurgulu kalmasın. */
+  @media (hover:none){
+    tbody tr:hover{ background:transparent; }
+    .action-tile:hover, .mini-kart[ondblclick]:hover, .grup-kart[ondblclick]:hover,
+    .sube-ozet-kart:hover, .sd-tile:hover, .kura-yazdir-sec-kart:hover,
+    .dgp-ay:hover{
+      transform:none;
+    }
+    .action-tile:hover{ border-color:var(--line); }
+    .sd-tile:hover{ border-color:var(--line); box-shadow:none; }
+  }
+}
+
+
+/* ============================================================
+   2) GİRİŞ (LOGIN) EKRANI
+   Sorun: sağ karttaki kurum fotoğrafı çerçevesi 340px sabit
+   genişlikteydi ve dar telefonlarda sayfayı yatayda taşırıyordu.
+   Ayrıca sol tanıtım paneli ~360px yer kaplayıp şifre alanını
+   ekranın çok altına itiyordu.
+============================================================ */
+@media (max-width:900px){
+  #loginScreen{ padding:18px; }
+  .login-card-photo-frame{ width:100%; max-width:340px; height:150px; }
+  .login-card{ padding:32px 24px 92px; }
+}
+
+@media (max-width:620px){
+  /* ============================================================
+     TEK EKRAN GİRİŞ — masaüstünün SOL PANELİ temel alınır.
+     ------------------------------------------------------------
+     Masaüstünde ekran ikiye bölünür: solda koyu kurum paneli, sağda beyaz
+     giriş kartı. Telefonda bu ikisi yan yana sığmıyor. Burada beyaz kart
+     TAMAMEN KALDIRILIR; sol panelin koyu kurumsal zemini bütün ekranı
+     kaplar ve şifre alanı doğrudan onun üzerine, cam görünümlü (yarı
+     saydam) alanlar olarak yerleşir.
+
+     Sonuç: logo → kurum adı → alıntı → rol seçimi → şifre → giriş.
+     Tek ekran, kaydırma yok, ikinci bir başlık tekrarı yok.
+  ============================================================ */
+  #loginScreen{
+    position:fixed; inset:0; padding:0; overflow:hidden;
+    min-height:0; height:auto;
+    display:flex; align-items:stretch; justify-content:center;
+    background:
+      linear-gradient(155deg, rgba(11,20,32,.55) 0%, rgba(11,20,32,.15) 45%, rgba(11,20,32,.6) 100%),
+      linear-gradient(135deg, var(--navy) 0%, var(--navy3) 55%, var(--gold) 165%);
+  }
+  .login-shell{
+    max-width:none; min-height:0; height:100%; width:100%;
+    border-radius:0; box-shadow:none; background:transparent; overflow:hidden;
+    display:flex; flex-direction:column; justify-content:flex-start;
+    padding:calc(22px + env(safe-area-inset-top, 0px)) 20px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ---- Kurum bloğu (masaüstündeki sol panelin içeriği) ---- */
+  .login-visual{
+    flex:0 0 auto; min-height:0; background:transparent; display:block;
+  }
+  .login-visual-overlay{ display:none; }
+  .login-visual-content{ padding:0 0 18px; }
+  .login-visual-badge{
+    width:92px; height:92px; border-width:3px; margin:0 auto 14px;
+    box-shadow:0 10px 26px rgba(0,0,0,.4);
+  }
+  .login-visual-kurum{ font-size:22px; line-height:1.25; margin:0 0 4px; }
+  .login-visual-alt{ font-size:11px; letter-spacing:.7px; margin-bottom:0; }
+  .login-visual-divider{ margin:14px auto 12px; max-width:170px; font-size:14px; }
+  .login-visual-quote{ margin-bottom:0; }
+  .lvq-title{ font-size:16px; margin-bottom:2px; }
+  .lvq-sub{ font-size:12px; }
+  /* Dört özellik kartı (9px yazı) telefonda okunmuyor, yer kaplıyor. */
+  .login-visual-features{ display:none; }
+
+  /* ---- Giriş formu: kart değil, koyu zemin üzerinde cam alanlar ---- */
+  .login-card{
+    flex:0 0 auto; padding:0; overflow:visible;
+    background:transparent; box-shadow:none; border-radius:0;
+  }
+  .login-card-inner{ max-width:400px; }
+  /* Kurum adı ve alt başlık yukarıda zaten var; kartın kendi tekrarı gizlenir. */
+  .login-card-icon,
+  .login-card-eyebrow,
+  .login-card h1,
+  .login-sub,
+  .login-card .login-divider{ display:none; }
+
+  .rol-secim-row{ margin:0 0 16px; gap:10px; }
+  .rol-secim-btn{
+    flex:1 1 0; min-width:0; min-height:46px; padding:9px 8px;
+    font-size:13.5px; border-radius:11px;
+    background:rgba(255,255,255,.10); border:1.5px solid rgba(255,255,255,.28); color:#fff;
+  }
+  .rol-secim-btn.active{
+    background:var(--gold); border-color:var(--gold-light); color:#fff;
+    box-shadow:0 6px 18px rgba(31,122,108,.45);
+  }
+
+  .login-card .field{ margin-bottom:16px; text-align:left; }
+  .login-card .field label{ font-size:11px; color:rgba(255,255,255,.72); letter-spacing:.6px; }
+  .login-card .field input{
+    padding:14px 14px; font-size:16px; border-radius:12px;
+    background:rgba(255,255,255,.12); border:1.5px solid rgba(255,255,255,.26); color:#fff;
+  }
+  .login-card .field input::placeholder{ color:rgba(255,255,255,.45); }
+  .login-card .field input:focus{
+    background:rgba(255,255,255,.18); border-color:var(--gold-light);
+    box-shadow:0 0 0 3px rgba(31,122,108,.35);
+  }
+  .login-pass-wrap input{ padding-left:42px !important; padding-right:50px !important; }
+  .login-pass-wrap .login-pass-icon{ color:rgba(255,255,255,.6); }
+  .login-pass-toggle{ width:42px; height:42px; right:4px; color:rgba(255,255,255,.7); }
+  .login-pass-toggle:hover{ background:rgba(255,255,255,.12); color:#fff; }
+
+  .login-card .btn-block{ min-height:52px; font-size:16px; border-radius:12px; }
+  .login-err{ font-size:12.5px; margin-bottom:12px; }
+  .login-card .caps-uyari{ font-size:11px; color:var(--gold-light); }
+
+  .login-card-signature{ position:static; margin-top:16px; opacity:.6; }
+  .login-card-signature img{ height:34px; }
+
+}
+
+/* Küçük ve alçak ekranlar için son sıkıştırma. */
+@media (max-width:380px){
+  .login-visual-badge{ width:78px; height:78px; }
+  .login-visual-kurum{ font-size:20px; }
+  .rol-secim-btn{ font-size:12.5px; gap:4px; }
+}
+@media (max-width:620px) and (max-height:640px){
+  .login-visual-badge{ width:66px; height:66px; margin-bottom:10px; }
+  .login-visual-kurum{ font-size:18px; }
+  .login-visual-divider{ margin:10px auto 8px; }
+  .login-visual-quote{ display:none; }
+  .login-card-signature{ display:none; }
+}
+
+
+/* ============================================================
+   3) ÜST BAR VE ÇEKMECE MENÜ
+============================================================ */
+@media (max-width:900px){
+  /* Çekmece kendi içinde kaydırılır; hareket arka sayfaya geçmez. */
+  .sidebar{
+    overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+    padding-top:10px;
+  }
+  .nav-label{ padding:10px 12px 4px; }
+  .nav-item{ font-size:14.5px; padding:11px 13px; margin-bottom:2px; }
+  .nav-item .ico{ font-size:16px; width:22px; }
+  .nav-sep{ margin:8px 4px; }
+
+  /* Menü açıkken hamburger düğmesi "açık" görünsün. */
+  body.mobil-menu-acik .mobil-menu-btn{ background:rgba(255,255,255,.18); border-color:rgba(255,255,255,.45); }
+
+  /* Menü perdesi topbar'ın altından başlar (topbar erişilebilir kalır). */
+  .mobil-menu-overlay{ backdrop-filter:blur(1.5px); -webkit-backdrop-filter:blur(1.5px); }
+}
+
+@media (max-width:420px){
+  /* Çok dar ekranda "Çıkış Yap" yazısı kısalır, düğme daralır. */
+  .topbar{ padding:0 10px; }
+  .topbar .right button{ padding:8px 11px; font-size:12px; }
+  .topbar .brand .txt b{ max-width:40vw; }
+  .topbar .brand .txt span{ max-width:40vw; }
+}
+
+
+/* ============================================================
+   4) SAYFA BAŞLIKLARI, ARAÇ ÇUBUKLARI, YAPIŞKAN ARAMA
+============================================================ */
+@media (max-width:760px){
+  .page-head{ align-items:flex-start; gap:10px; }
+  .page-head > div:first-child{ width:100%; }
+  .page-head .sub{ font-size:12.5px; line-height:1.5; }
+  /* Şube Kuraları: üstteki uzun açıklama telefonda kaldırılır — dört
+     adım sekmesi zaten kendi içinde ne yaptığını anlatıyor, bu satır
+     yalnızca ekranın en değerli üst kısmını dolduruyordu. */
+  #page-kura .page-head .sub{ display:none; }
+  .page-head h2 .page-head-not{ display:block; font-size:12px; margin-top:3px; }
+  .page-head .flex{ width:100%; gap:8px; }
+  .page-head .flex .btn{ flex:1 1 46%; }
+  .page-head .flex .small{ flex:1 1 100%; }
+
+  /* Öğrenci listesinde arama/filtre çubuğu kaydırırken üstte kalır:
+     uzun listelerde her seferinde başa dönmek gerekmez. */
+  #page-liste .table-toolbar{
+    position:sticky; top:62px; z-index:30;
+    margin:0 -14px 12px; padding:10px 14px;
+    background:var(--paper); border-bottom:1px solid var(--line);
+  }
+  #page-liste .table-toolbar select{ flex:1 1 46%; min-width:0; }
+  #page-liste .table-toolbar .btn{ flex:1 1 46%; }
+  #listeSayac{ font-weight:700; color:var(--navy); }
+}
+@media (max-width:560px){
+  #page-liste .table-toolbar{ margin:0 -11px 12px; padding:10px 11px; }
+}
+
+
+/* ============================================================
+   5) GENİŞ TABLOLAR → SADE İSİM LİSTESİ
+   Telefonda 7–18 sütunlu tabloları yan yana okumak mümkün değil.
+   Bu yüzden dar ekranda her tablo, dokunmatik için tasarlanmış
+   SADE BİR İSİM LİSTESİNE dönüşür; ayrıntılar satıra dokununca
+   açılan bilgi penceresinde görünür.
+   Hiçbir veri silinmez — yalnızca telefonda gizlenir; masaüstünde
+   tüm sütunlar aynen durur.
+============================================================ */
+@media (max-width:760px){
+
+  /* --- Ortak: tablo kabuğunu kaldır, satırları listeye çevir --- */
+  #page-liste .table-wrap,
+  #page-silinenler .table-wrap,
+  #page-islemGecmisi .table-wrap,
+  #ogretmenKodSonuc .table-wrap,
+  #sinifDagilimiIcerik .sd-tablewrap,
+  #kuraSonuc .sube-block,
+  #kuraDortYasSonuc .sube-block{
+    max-height:none; overflow:visible;
+    border:none; border-radius:0; background:transparent;
+  }
+
+  #page-liste .table-wrap table,
+  #page-silinenler .table-wrap table,
+  #page-islemGecmisi .table-wrap table,
+  #ogretmenKodSonuc .table-wrap table,
+  #sinifDagilimiIcerik table.sd-table,
+  #kuraSonuc .sube-block table,
+  #kuraDortYasSonuc .sube-block table{
+    display:block; width:100%; border-collapse:collapse; font-size:14px;
+  }
+  #page-liste .table-wrap thead,
+  #page-silinenler .table-wrap thead,
+  #page-islemGecmisi .table-wrap thead,
+  #ogretmenKodSonuc .table-wrap thead,
+  #sinifDagilimiIcerik table.sd-table thead,
+  #kuraSonuc .sube-block thead,
+  #kuraDortYasSonuc .sube-block thead{ display:none; }
+
+  #page-liste .table-wrap tbody,
+  #page-silinenler .table-wrap tbody,
+  #page-islemGecmisi .table-wrap tbody,
+  #ogretmenKodSonuc .table-wrap tbody,
+  #sinifDagilimiIcerik table.sd-table tbody,
+  #kuraSonuc .sube-block tbody,
+  #kuraDortYasSonuc .sube-block tbody{ display:block; }
+
+  /* Satırlar: birbirine bitişik, tek bir kart içinde ince çizgiyle ayrılmış
+     liste öğeleri — her satır ayrı kutu olunca sayfa gereksiz uzuyordu. */
+  #page-liste .table-wrap tbody,
+  #page-silinenler .table-wrap tbody,
+  #page-islemGecmisi .table-wrap tbody,
+  #sinifDagilimiIcerik table.sd-table tbody,
+  #kuraSonuc .sube-block tbody,
+  #kuraDortYasSonuc .sube-block tbody{
+    background:var(--white); border:1px solid var(--line); border-radius:12px;
+    overflow:hidden; box-shadow:0 2px 10px rgba(16,27,51,.05);
+  }
+  /* Liste boşsa (tek "kayıt yok" satırı): iç içe kutu görünümü — çerçeveyi
+     zaten dış .card veriyor, burada ikinci bir çerçeve asimetrik duruyordu. */
+  #page-liste .table-wrap tbody:has(td[colspan]),
+  #page-silinenler .table-wrap tbody:has(td[colspan]),
+  #page-islemGecmisi .table-wrap tbody:has(td[colspan]),
+  #sinifDagilimiIcerik table.sd-table tbody:has(td[colspan]){
+    background:transparent; border:none; box-shadow:none;
+  }
+  #page-liste .table-wrap tbody:has(td[colspan]) > tr,
+  #page-silinenler .table-wrap tbody:has(td[colspan]) > tr,
+  #page-islemGecmisi .table-wrap tbody:has(td[colspan]) > tr,
+  #sinifDagilimiIcerik table.sd-table tbody:has(td[colspan]) > tr{
+    padding:0;
+  }
+
+  #page-liste .table-wrap tbody > tr,
+  #page-silinenler .table-wrap tbody > tr,
+  #page-islemGecmisi .table-wrap tbody > tr,
+  #sinifDagilimiIcerik table.sd-table tbody > tr,
+  #kuraSonuc .sube-block tbody > tr,
+  #kuraDortYasSonuc .sube-block tbody > tr{
+    display:flex; align-items:center; gap:10px;
+    padding:12px 14px; border-bottom:1px solid var(--line);
+    background:transparent;
+  }
+  #page-liste .table-wrap tbody > tr:last-child,
+  #page-silinenler .table-wrap tbody > tr:last-child,
+  #page-islemGecmisi .table-wrap tbody > tr:last-child,
+  #sinifDagilimiIcerik table.sd-table tbody > tr:last-child,
+  #kuraSonuc .sube-block tbody > tr:last-child,
+  #kuraDortYasSonuc .sube-block tbody > tr:last-child{ border-bottom:none; }
+
+  #page-liste .table-wrap tbody td,
+  #page-silinenler .table-wrap tbody td,
+  #page-islemGecmisi .table-wrap tbody td,
+  #sinifDagilimiIcerik table.sd-table tbody td,
+  #kuraSonuc .sube-block tbody td,
+  #kuraDortYasSonuc .sube-block tbody td{
+    display:block; padding:0; border:none; background:transparent;
+    white-space:normal; word-break:break-word; text-align:left;
+  }
+
+  /* Boş durum satırları */
+  #page-liste .table-wrap tbody td[colspan],
+  #page-silinenler .table-wrap tbody td[colspan],
+  #page-islemGecmisi .table-wrap tbody td[colspan],
+  #sinifDagilimiIcerik table.sd-table tbody td[colspan],
+  #kuraSonuc .sube-block tbody td[colspan],
+  #kuraDortYasSonuc .sube-block tbody td[colspan]{
+    flex:1 1 100%; text-align:center !important; color:var(--muted); padding:18px 6px !important;
+  }
+
+  /* Sıra numarası rozeti (listelerde ortak)
+     :not([colspan]) ŞART — üstteki boş-durum kuralıyla (td[colspan])
+     özgüllük eşit olduğundan, bu kural sırada sonra geldiği için onu
+     eziyordu: boş durumdaki tek hücre (colspan="6") "sıra numarası"
+     sanılıp flex:0 0 auto; min-width:24px ile küçücük bir kutuya
+     sıkışıyor, çöp kutusu ikonu da kartın soluna yapışık kalıyordu. */
+  #page-liste .table-wrap tbody td:nth-child(1):not([colspan]),
+  #page-silinenler .table-wrap tbody td:nth-child(1):not([colspan]),
+  #sinifDagilimiIcerik table.sd-table tbody td:nth-child(1):not([colspan]),
+  #kuraSonuc .sube-block tbody td:nth-child(1):not([colspan]),
+  #kuraDortYasSonuc .sube-block tbody td:nth-child(1):not([colspan]){
+    flex:0 0 auto; min-width:24px; text-align:center;
+    font-size:11.5px; font-weight:800; color:var(--muted); font-variant-numeric:tabular-nums;
+  }
+
+
+  /* ---------- ÖĞRENCİ LİSTESİ: yalnızca ad soyad ----------
+     Sütun sırası: 1 # · 2 Foto · 3 TC · 4 Ad Soyad · 5 Doğum · 6 Grup ·
+     7 Cinsiyet · 8 Telefon · 9-12 Veli · 13 Özel Durum · 14 Uyruk ·
+     15 Evrak · 16 Aidat · 17 Kayıt Tarihi · 18 İşlem
+     Tümü bilgi penceresinden görülebildiği için listede yalnızca ad kalır. */
+  #page-liste .table-wrap tbody > tr{ cursor:pointer; min-height:56px; }
+  #page-liste .table-wrap tbody td:nth-child(2),
+  #page-liste .table-wrap tbody td:nth-child(3),
+  #page-liste .table-wrap tbody td:nth-child(5),
+  #page-liste .table-wrap tbody td:nth-child(6),
+  #page-liste .table-wrap tbody td:nth-child(7),
+  #page-liste .table-wrap tbody td:nth-child(8),
+  #page-liste .table-wrap tbody td:nth-child(9),
+  #page-liste .table-wrap tbody td:nth-child(10),
+  #page-liste .table-wrap tbody td:nth-child(11),
+  #page-liste .table-wrap tbody td:nth-child(12),
+  #page-liste .table-wrap tbody td:nth-child(13),
+  #page-liste .table-wrap tbody td:nth-child(14),
+  #page-liste .table-wrap tbody td:nth-child(15),
+  #page-liste .table-wrap tbody td:nth-child(16),
+  #page-liste .table-wrap tbody td:nth-child(17),
+  #page-liste .table-wrap tbody td:nth-child(18){ display:none; }
+  #page-liste .table-wrap tbody td:nth-child(4){
+    flex:1 1 auto; min-width:0;
+    font-size:15.5px; font-weight:700; color:var(--ink); line-height:1.35;
+  }
+  /* Dokunulabilir olduğunu belirten ok işareti */
+  #page-liste .table-wrap tbody > tr::after{
+    content:"›"; flex:0 0 auto; font-size:22px; line-height:1;
+    color:var(--muted); opacity:.55; padding-left:2px;
+  }
+  #page-liste .table-wrap tbody > tr:has(td[colspan])::after{ content:none; }
+  #page-liste .table-wrap tbody .empty-state{ padding:30px 12px; }
+
+
+  /* ---------- SİLİNEN KAYITLAR: ad soyad + geri alma ---------- */
+  #page-silinenler .table-wrap tbody td:nth-child(2),
+  #page-silinenler .table-wrap tbody td:nth-child(4),
+  #page-silinenler .table-wrap tbody td:nth-child(5){ display:none; }
+  #page-silinenler .table-wrap tbody td:nth-child(3){
+    flex:1 1 auto; min-width:0; font-size:15px; font-weight:700; color:var(--ink);
+  }
+  #page-silinenler .table-wrap tbody td:nth-child(6){
+    flex:0 0 auto; display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;
+  }
+  #page-silinenler .table-wrap tbody td:nth-child(6) .btn{
+    min-height:38px; padding:7px 12px; font-size:12.5px;
+  }
+
+
+  /* ---------- İŞLEM GEÇMİŞİ: detaysız ----------
+     Sütunlar: 1 Tarih · 2 Saat · 3 Kullanıcı · 4 İşlem · 5 Detay */
+  #page-islemGecmisi .table-wrap tbody > tr{ flex-wrap:wrap; gap:2px 10px; padding:11px 14px; }
+  #page-islemGecmisi .table-wrap tbody td:nth-child(3),
+  #page-islemGecmisi .table-wrap tbody td:nth-child(5){ display:none; }
+  #page-islemGecmisi .table-wrap tbody td:nth-child(4){
+    flex:1 1 100%; order:1; font-size:14px; font-weight:700; color:var(--ink); line-height:1.35;
+  }
+  #page-islemGecmisi .table-wrap tbody td:nth-child(1){
+    order:2; font-size:11.5px; font-weight:600; color:var(--muted);
+  }
+  #page-islemGecmisi .table-wrap tbody td:nth-child(2){
+    order:3; font-size:11.5px; font-weight:600; color:var(--muted);
+  }
+
+
+  /* ---------- SINIF DAĞILIMI: ad soyad + şube ----------
+     Sütunlar: 1 # · 2 T.C. · 3 Ad Soyad · 4 Okul No · 5 Cinsiyet ·
+     6 Veli Telefonu · 7 Şube */
+  #sinifDagilimiIcerik table.sd-table{ white-space:normal; }
+  #sinifDagilimiIcerik table.sd-table tbody td:nth-child(2),
+  #sinifDagilimiIcerik table.sd-table tbody td:nth-child(4),
+  #sinifDagilimiIcerik table.sd-table tbody td:nth-child(5),
+  #sinifDagilimiIcerik table.sd-table tbody td:nth-child(6){ display:none; }
+  #sinifDagilimiIcerik table.sd-table tbody td:nth-child(3){
+    flex:1 1 auto; min-width:0; font-size:15px; font-weight:700; color:var(--ink);
+  }
+  #sinifDagilimiIcerik table.sd-table tbody td:nth-child(7){
+    flex:0 0 auto; text-align:right;
+  }
+  #sinifDagilimiIcerik table.sd-table tbody td .sd-select{
+    font-size:13px; padding:9px 10px; min-height:40px;
+  }
+  #sinifDagilimiIcerik .sd-empty-row{ padding:30px 12px !important; }
+
+
+  /* ---------- ŞUBE KURASI SONUÇLARI: sıra + ad soyad ----------
+     Sütunlar: 1 Sıra · 2 TC · 3 Ad Soyad · 4 Cinsiyet · 5 Doğum ·
+     6 Uyruk · 7 Özel Durum */
+  #kuraSonuc .sube-block tbody td:nth-child(2),
+  #kuraSonuc .sube-block tbody td:nth-child(5),
+  #kuraSonuc .sube-block tbody td:nth-child(6),
+  #kuraSonuc .sube-block tbody td:nth-child(7),
+  #kuraDortYasSonuc .sube-block tbody td:nth-child(2),
+  #kuraDortYasSonuc .sube-block tbody td:nth-child(5),
+  #kuraDortYasSonuc .sube-block tbody td:nth-child(6),
+  #kuraDortYasSonuc .sube-block tbody td:nth-child(7){ display:none; }
+  #kuraSonuc .sube-block tbody td:nth-child(3),
+  #kuraDortYasSonuc .sube-block tbody td:nth-child(3){
+    flex:1 1 auto; min-width:0; font-size:14.5px; font-weight:600; color:var(--ink);
+  }
+  #kuraSonuc .sube-block tbody td:nth-child(4),
+  #kuraDortYasSonuc .sube-block tbody td:nth-child(4){
+    flex:0 0 auto; font-size:11px; font-weight:700; color:var(--muted);
+    background:var(--paper); border-radius:20px; padding:3px 9px;
+  }
+
+
+  /* ---------- ÖĞRETMEN KODLARI: etiketli kart (tüm sütunlar korunur) ---------- */
+  #ogretmenKodSonuc .table-wrap tbody > tr{
+    display:block; background:var(--white);
+    border:1px solid var(--line); border-radius:12px;
+    padding:12px 14px; margin:0 0 10px;
+  }
+  #ogretmenKodSonuc .table-wrap tbody td{
+    display:flex; align-items:flex-start; gap:10px;
+    padding:6px 0; border-bottom:1px dashed var(--line);
+    white-space:normal; word-break:break-word;
+  }
+  #ogretmenKodSonuc .table-wrap tbody td:last-child{
+    border-bottom:none; flex-wrap:wrap; gap:7px; padding-top:10px; padding-bottom:0;
+  }
+  #ogretmenKodSonuc .table-wrap tbody td[data-lbl]::before{
+    content:attr(data-lbl); flex:0 0 96px; max-width:96px; padding-top:2px;
+    font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--muted); line-height:1.4;
+  }
+  #ogretmenKodSonuc .table-wrap tbody td:last-child::before{ display:none; }
+  #ogretmenKodSonuc .table-wrap tbody td:last-child .btn{ flex:1 1 auto; min-height:40px; }
+}
+
+/* Kart/liste görünümüne GİRMEYEN tablolar (Excel önizleme, kura dökümü…)
+   telefonda yatay kaydırmayla okunur; kaydırma akıcı olsun. */
+@media (max-width:760px){
+  #excelSonuc .table-wrap,
+  .kura-ozet-body .table-wrap{
+    -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain;
+  }
+}
+
+
+/* ============================================================
+   6) KONTROL PANELİ / İSTATİSTİK — minimize, sıkı ızgara
+   "Hızlı İşlemler" kartı kaldırıldı (index.html). Kalan pano
+   kartları (Toplam/Sabah/Öğle/4 Yaş ve Takip/Profil satırları)
+   telefonda tek sütuna düşüp devasa görünüyordu; burada 2 sütuna
+   sabitlenip dolgu/yazı boyutları küçültülüyor — İstatistik
+   sayfasındaki .card / .bar-row bölümleri de aynı şekilde sıkışıyor.
+============================================================ */
+@media (max-width:760px){
+  .pano-bolum{ margin-bottom:14px; }
+  .pano-bolum:last-child{ margin-bottom:14px; }
+  .pano-bolum-baslik{ padding-bottom:6px; margin-bottom:8px; }
+  .pano-bolum-baslik h4{ font-size:11.5px; }
+  .pano-bolum-baslik span{ font-size:10.5px; }
+  .pano-grid{ gap:8px; }
+
+  /* Grup kartları: 4'ü de tam genişlik yerine 2 sütunda, küçük dolgulu */
+  .pano-grid-grup{ grid-template-columns:repeat(2,1fr); }
+  .grup-kart{ padding:10px 10px 9px; }
+  .grup-kart-etiket{ font-size:9px; }
+  .grup-kart-sayi{ font-size:21px; margin-top:2px; }
+  .grup-kart-ikon{ width:26px; height:26px; font-size:13px; border-radius:7px; }
+  .cins-olcu{ margin-top:8px; }
+  .cins-cubuk{ height:4px; }
+  .cins-sayilar{ font-size:9.5px; margin-top:5px; gap:6px; }
+  .kontenjan-blok, .kontenjan-yok{ padding-top:8px; }
+  .kontenjan-cubuk{ height:4px; }
+  .kontenjan-metin{ font-size:9.5px; margin-top:4px; }
+
+  /* Mini kartlar (Takip / Öğrenci Profili satırı): 2 sütun, küçük ikon/metin */
+  .pano-grid-mini{ grid-template-columns:repeat(2,1fr); }
+  .mini-kart{ padding:8px 9px; gap:8px; }
+  .mini-ikon{ width:28px; height:28px; font-size:13px; border-radius:8px; }
+  .mini-sayi{ font-size:15px; }
+  .mini-sayi.metin{ font-size:12px; }
+  .mini-etiket{ font-size:9px; white-space:normal; overflow:visible; text-overflow:clip; line-height:1.2; }
+  .mini-rozet{ font-size:9px; padding:2px 6px; }
+
+  /* İstatistik sayfasındaki kart bölümleri (Grup/Cinsiyet Dağılımı,
+     Yaş Dağılımı, Kontenjan Doluluğu, Doğum Ayı vb.) */
+  .card{ padding:12px 13px; margin-bottom:12px; }
+  .card h3{ font-size:12.5px; margin-bottom:9px; padding-bottom:7px; }
+
+  /* Grafik satırları biraz daha sıkışsın */
+  .bar-row{ gap:6px; font-size:11px; margin-bottom:6px; }
+  .bar-row .lbl{ width:78px; font-size:10px; }
+  .bar-track{ height:11px; }
+}
+@media (max-width:400px){
+  .bar-row .lbl{ width:66px; }
+}
+
+
+/* ============================================================
+   7) YENİ KAYIT & DÜZENLE FORMU
+============================================================ */
+@media (max-width:760px){
+  /* Fotoğraf kartları yan yana kalır ama ekrana sığar. */
+  .yenikayit-foto-sutun{ gap:10px; }
+  .yenikayit-foto-sutun .card{ padding:12px 12px; }
+  .yenikayit-foto-sutun .card h3{ font-size:12px; }
+  .kompakt-form .photo-box.vesikalik-oran{ width:100%; max-width:120px; margin:0 auto; }
+  .kompakt-form .photo-box.kimlik-oran{ max-width:100%; }
+  .foto-oran-not{ font-size:10px; }
+
+  /* Şablon indir / Excel'den aktar düğmeleri tam genişlik */
+  #excelTopluKarti{ width:100%; }
+  #excelTopluKarti .btn, #excelTopluKarti label.btn{ flex:1 1 46%; justify-content:center; }
+
+  /* Kayıt Özeti kartı: değerler kısaltılmasın, alt satıra insin. */
+  .ozet-kart .ozet-satir{ flex-wrap:wrap; padding:8px 0; }
+  .ozet-val{ max-width:none; flex:1 1 auto; text-align:right; white-space:normal; word-break:break-word; }
+
+  /* Onay kutusu grubu (Uyruk / Yedek / 4 Yaş) tek sütuna iner. */
+  .check-row-cerceve{ padding:10px 14px; margin:10px -12px; }
+  .check-row-grup{ flex-direction:column; gap:10px; width:100%; }
+  .check-alan{ flex-direction:row; align-items:center; gap:10px; width:100%; }
+  .check-alan-baslik{ flex:0 0 92px; text-align:left; }
+  .ek-yedek-inline{ padding:9px 12px; }
+
+  .bolum-blok{ padding:11px 12px; }
+  .form-actions .btn{ min-height:46px; }
+}
+@media (max-width:560px){
+  /* Kayıt formunda alanlar tek sütuna iner (style.css). Fotoğraf
+     kartları da alt alta gelsin, yarım görünmesin. */
+  .yenikayit-foto-sutun{ flex-direction:column; }
+  .kompakt-form .photo-box.kimlik-oran{ max-width:280px; margin:0 auto; }
+}
+
+
+/* ============================================================
+   8) KİMLİK KARTI EKRANLARI
+============================================================ */
+@media (max-width:760px){
+  .idcard-search{ max-width:none; }
+  .idcard-search .btn{ width:100%; min-height:46px; }
+  .kimlik-oneri-liste{ max-height:230px; }
+  .kimlik-oneri-item{ padding:12px 13px; font-size:14px; }
+  .kimlik-oneri-item .detay{ white-space:normal; }
+
+  /* Tekli kart ekrana ortalanır ve taşmaz. */
+  .tek-kimlik{ display:flex; justify-content:center; }
+  .idcard{ width:100%; max-width:320px; }
+  .bulk-grid .idcard{ max-width:320px; margin:0 auto; }
+  .kimlik-print-page{ margin-bottom:20px; padding-bottom:14px; }
+}
+@media (max-width:360px){
+  .kimlik-print-page .idcard-photo, .tek-kimlik .idcard-photo{ width:96px; height:115px; }
+  .kimlik-print-page .idcard-body, .tek-kimlik .idcard-body{ gap:12px; }
+}
+
+
+/* ============================================================
+   9) ŞUBE KURALARI — MOBİL İÇİN YENİDEN DÜZENLENDİ
+   Dört adım (Şube/Öğretmen → Birlikte-Ayrı → Ata/Hariç → Çek)
+   telefonda sabit bir 2×2 sekme ızgarasıyla gezilir; her adımın
+   içindeki kutular tek sütuna iner ve dokunma hedefleri büyür.
+============================================================ */
+@media (max-width:760px){
+
+  /* --- Adım şeridi: kaymayan, her zaman aynı yerde duran 2×2 ızgara ---
+     Üstteki "Alt Menüler" etiketiyle bu dört düğmenin sıradan bir buton
+     grubu değil, sayfa içi bir gezinme (submenu) olduğu belli oluyor.
+
+     ÖNEMLİ — kenar boşluğu yaklaşımı değişti: eskiden negatif kenar
+     boşluğuyla (-14px) viewport kenarına kadar "taşırılıyordu"; bu,
+     .main'in padding'i her ekran genişliğinde (900px/760px/560px) FARKLI
+     olduğu için kırılgandı — üç ayrı yerde üç ayrı -14px/-11px değeri
+     birbirini eziyor, hizası kayıyordu (bazı genişliklerde sağa/sola
+     kaymış gibi görünüyordu). Artık normal blok akışında: negatif kenar
+     boşluğu YOK, bu şerit tıpkı altındaki "Mevcut Durum" kartı gibi aynı
+     genişlikte, aynı hizada duruyor — .main'in padding'i ne olursa olsun
+     her zaman doğru. (Arka plan rengi zaten sayfa arka planıyla [--paper]
+     birebir aynı; kenara taşırmanın görsel bir farkı hiç olmuyordu.) */
+  #page-kura .ayarlar-subnav{
+    display:grid; grid-template-columns:1fr 1fr; gap:7px;
+    align-self:stretch; width:100%; box-sizing:border-box;
+    position:sticky; top:62px; z-index:25;
+    margin:0 0 8px; padding:8px 0 10px;
+    background:var(--paper); border-bottom:1px solid var(--line);
+  }
+  #page-kura .kura-adim-baslik{
+    display:block; grid-column:1 / -1; margin:0 0 1px;
+    font-size:10px; font-weight:800; letter-spacing:.09em; text-transform:uppercase;
+    color:var(--muted);
+  }
+  #page-kura .ayarlar-subnav-item{
+    justify-content:center; text-align:center; gap:6px;
+    min-height:48px; padding:9px 8px; font-size:12.5px; line-height:1.2;
+    background:var(--white); border:1px solid var(--line); border-radius:10px;
+  }
+  #page-kura .ayarlar-subnav-item.active{
+    background:var(--gold); border-color:var(--gold); color:#fff;
+  }
+
+  /* --- Mevcut durum özeti --- */
+  .kura-ozet-grid{ grid-template-columns:1fr 1fr; gap:7px; margin-bottom:10px; }
+  .kura-ozet-kutu{ padding:8px 9px; gap:7px; }
+  .kura-ozet-kutu .ico{ font-size:16px; }
+  .kura-ozet-kutu .buyuk{ font-size:17px; }
+  .kura-ozet-kutu .alt{ font-size:9.5px; }
+  .kura-ozet-kutu .detay{ font-size:10px; }
+
+  /* --- "Mevcut Durum" ve "Şube Sayısı ve Öğretmen Adları": akordeon ---
+     Bu iki blok telefonda sayfa açılır açılmaz büyük yer kaplıyordu
+     (dört özet kartı + üç şube kutusu, her biri kendi öğretmen listesiyle).
+     Artık Ayarlar sayfasındaki kart diliyle aynı: yalnızca başlık satırı
+     görünür, gövde dokununca açılır. Masaüstünde (>760px) hiçbir şey
+     değişmez — .kura-alt-baslik zaten orada salt görsel bir ayraçtır. */
+  .kura-alt-blok{ margin-bottom:4px; }
+  .kura-alt-baslik{
+    cursor:pointer; margin:12px 0 8px; padding:9px 10px;
+    background:var(--paper); border:1px solid var(--line); border-radius:9px;
+  }
+  .kura-alt-blok:first-child .kura-alt-baslik{ margin-top:0; }
+  .kura-alt-baslik::after{ content:none; }
+  .kura-alt-baslik-metin{ flex:1; font-size:11.5px; }
+  .kura-alt-caret{
+    display:inline-block; flex:none; font-weight:900; color:var(--muted); font-size:.8rem;
+    transition:transform .15s;
+  }
+  .kura-alt-blok.is-open .kura-alt-caret{ transform:rotate(90deg); }
+  .kura-alt-govde{ display:none; padding:2px 1px 0; }
+  .kura-alt-blok.is-open .kura-alt-govde{ display:block; }
+  .kura-alt-govde .kura-ozet-grid,
+  .kura-alt-govde .kura-ayar-grid{ margin-top:2px; }
+
+  /* --- Şube sayısı + öğretmen adları ---
+     Akordeon açılınca üç kutu (Sabah/Öğle/4 Yaş), her biri kendi öğretmen
+     listesiyle, ekranı köklü biçimde uzatıyordu. Burada: kutu iç boşluğu
+     sıkışır, adım sayacı biraz küçülür (yine de 40px+ dokunma hedefi
+     korunur) ve en önemlisi — her öğretmen satırı artık ETİKET + ALAN alt
+     alta değil YAN YANA tek satırda; "A Şubesi" gibi 3-4 satır tutan bir
+     liste, tek satırlık girdilere iniyor. */
+  .kura-ayar-grid{ gap:8px; }
+  .kura-ayar-kutu{ padding:9px 10px; }
+  .kura-ayar-baslik{ font-size:12px; margin-bottom:6px; }
+  .stepper{ width:100%; max-width:none; margin-bottom:5px; }
+  .stepper button{ min-width:40px; min-height:40px; font-size:18px; }
+  .stepper input{ min-height:40px; font-size:15px; }
+  #kuraSabahBilgi, #kuraOgleBilgi, #kuraDortYasBilgi{ font-size:10.5px; }
+  .kura-4yas-not{ font-size:10px; margin-top:6px; line-height:1.4; }
+  .kura-ogretmen-liste{ gap:5px; margin-top:6px; }
+  .kura-ogretmen-satir{ flex-wrap:nowrap; align-items:center; gap:7px; }
+  .kura-ogretmen-harf{
+    flex:0 0 56px; width:56px; font-size:9px; font-weight:800; letter-spacing:.02em;
+    text-transform:uppercase; color:var(--muted); line-height:1.2; white-space:normal;
+  }
+  .kura-ogretmen-satir input{ flex:1 1 auto; min-width:0; min-height:38px; font-size:13px; }
+
+  /* --- Birlikte / Ayrı ve Öğretmene Ata / Hariç ---
+     Dört sütun (Birlikte Olsun / Ayrı Olsun / Öğretmene Ata / Öğretmen
+     Hariç Tut) telefonda tek sütuna inince her biri arama kutusu, öneri
+     listesi, seçili öğrenci rozetleri, eylem düğmeleri VE eklenmiş grup
+     listesini art arda diziyordu — sayfa uzayıp gidiyordu. Artık üstteki
+     "Mevcut Durum / Şube Sayısı" ile aynı akordeon dili: yalnızca başlık
+     (emoji + isim) görünür, arama ve listeler dokununca açılır. */
+  .kura-kisit-grid{ gap:8px; }
+  .kura-kisit-kolon{ padding:0; overflow:hidden; }
+  .kura-kisit-kolon-baslik{
+    cursor:pointer; padding:11px 12px; margin:0;
+  }
+  .kura-kisit-kolon-baslik-metin{ font-size:12.5px; }
+  .kura-kisit-kolon-caret{
+    display:inline-block; flex:none; font-weight:900; color:var(--muted); font-size:.8rem;
+    transition:transform .15s;
+  }
+  .kura-kisit-kolon.is-open .kura-kisit-kolon-caret{ transform:rotate(90deg); }
+  .kura-kisit-kolon-govde{ display:none; padding:0 12px 12px; }
+  .kura-kisit-kolon.is-open .kura-kisit-kolon-govde{ display:block; }
+  .kura-ogretmen-sec{ min-height:46px; }
+  .kura-kisit-kolon .idcard-search-wrap input{ min-height:44px; font-size:16px; }
+  .kura-kisit-kolon .kimlik-oneri-liste{ max-height:44vh; }
+  .kura-kisit-kolon .kimlik-oneri-item{ padding:12px 13px; font-size:14px; }
+  .kura-kisit-kolon .kimlik-oneri-item .detay{ white-space:normal; }
+  .kura-kisit-secili{ gap:6px; margin-top:8px; min-height:0; }
+  .kura-kisit-chip{ font-size:13px; padding:6px 6px 6px 12px; }
+  .kura-kisit-chip button{ width:26px; height:26px; font-size:15px; }
+  /* Ekle + Temizle artık alt alta değil, aynı satırda (birincil eylem solda,
+     ikincil "temizle" bağlantısı sağda) — dikeyde yer kazandırır. */
+  .kura-kisit-buton-satir{ margin-top:10px; flex-wrap:nowrap; }
+  .kura-kisit-buton-satir .btn{ flex:0 1 auto; min-height:42px; padding:7px 13px; }
+  .kura-kisit-temizle-btn{ flex:0 0 auto; min-height:34px; font-size:12px; }
+  .kura-kisit-grup-satir{ flex-wrap:wrap; gap:6px; padding:9px 11px; font-size:12.5px; }
+  .kura-kisit-grup-sil{ min-height:32px; }
+
+  /* --- Kurayı çek adımı: birincil/yıkıcı eylem tam genişlik, ikincil
+     eylemler (Özeti Göster / Yazdır) yan yana — dört düğme art arda tam
+     genişlikte dizilince sayfa gereksiz uzuyordu; artık en fazla 3 satır. */
+  #kuraSekme-cek .form-actions{ gap:8px; margin-top:10px; }
+  #kuraSekme-cek .form-actions .btn{ min-height:46px; font-size:13px; padding:9px 10px; }
+  #kuraCekBtn, #kuraTemizleBtn{ flex:1 1 100%; }
+  #kuraOzetGosterBtn, #kuraYazdirBtn{ flex:1 1 calc(50% - 4px); }
+  .kura-4yas-kutu .form-actions .btn{ flex:1 1 100%; }
+  .kura-4yas-kutu{ padding:13px 13px; margin-top:16px; }
+  .kura-4yas-baslik{ font-size:12.5px; }
+
+  /* --- Sonuç blokları: başlık üstte, sayılar altta --- */
+  #kuraSonuc .card, #kuraDortYasSonuc .card{ padding:14px 12px; }
+  .sube-block{ margin-bottom:14px; }
+  .sube-block h4{
+    flex-direction:column; align-items:flex-start; gap:3px;
+    padding:11px 14px; font-size:14.5px; border-radius:12px 12px 0 0;
+  }
+  .sube-block h4 span{ font-size:11px; line-height:1.45; }
+  /* Başlık bandı ile öğrenci listesi tek bir kart gibi birleşsin */
+  #kuraSonuc .sube-block tbody,
+  #kuraDortYasSonuc .sube-block tbody{ border-radius:0 0 12px 12px; border-top:none; }
+  #kuraSonuc h3, #kuraDortYasSonuc h3{ font-size:15px; margin:16px 0 9px !important; }
+
+  /* --- Çekiliş animasyonu penceresi --- */
+  .kura-anim-hiz{ flex-wrap:wrap; gap:8px; }
+  .kura-anim-hiz input[type=range]{ width:52%; height:22px; }
+  .kura-anim-subeler{ gap:6px; }
+  .kura-anim-cip{ min-width:70px; padding:6px 9px; font-size:11.5px; }
+}
+@media (max-width:420px){
+  .kura-ozet-grid{ grid-template-columns:1fr; }
+  #page-kura .ayarlar-subnav-item{ font-size:11.5px; padding:8px 5px; }
+}
+
+
+/* ============================================================
+   10) SINIF DAĞILIMI
+============================================================ */
+@media (max-width:760px){
+  .sd-stats{ grid-template-columns:repeat(2,1fr); gap:6px; padding:10px 11px; }
+  .sd-stat{ padding:7px 10px; border-radius:9px; }
+  .sd-stat-label{ font-size:8.5px; }
+  .sd-stat-value{ font-size:14.5px; }
+  .sd-grid{ grid-template-columns:repeat(auto-fill,minmax(122px,1fr)); gap:6px; padding:8px 9px; }
+  .sd-tile{ padding:7px 8px 10px; border-radius:9px; }
+  .sd-name{ font-size:12.5px; padding:3px 8px; min-width:38px; }
+  .sd-count{ font-size:17px; }
+  .sd-teacher{ margin-top:5px; font-size:10px; }
+  .sd-sub{ margin-top:3px; font-size:10.5px; gap:7px; }
+  .sd-esleme-grid{ grid-template-columns:1fr; padding:12px 14px; }
+  .sd-tools{ flex-wrap:wrap; gap:8px; }
+  .sd-search{ flex:1 1 100%; }
+  .sd-search input{ min-height:44px; font-size:16px; }
+  .sd-esleme-grid select{ min-height:44px; font-size:16px; }
+  .sd-modal-bg{ padding:10px; }
+  .sd-modal{ max-height:calc(var(--oks-vh, 1vh) * 92); }
+  .sd-modal-head{ padding:14px 16px; }
+  .sd-modal-body{ padding:14px 16px; }
+  .sd-modal-foot{ padding:11px 16px; }
+  .sd-modal-foot .btn{ flex:1 1 auto; min-height:44px; }
+  .sd-modal-close{ min-width:44px; min-height:44px; }
+  .sd-onizleme-ust{ padding:10px 14px; gap:8px 12px; }
+  .sd-subeler{ padding:9px 14px; }
+}
+
+
+/* ============================================================
+   11) TOPLU FOTOĞRAF
+============================================================ */
+@media (max-width:760px){
+  /* "Fotoğrafları Yükle" kartı: Ayarlar sayfasındaki kart akordeonuyla
+     aynı dil — başlık satırı (ikon + metin + ok) her zaman görünür,
+     açıklama + iki "Klasör Seç" kutusunu taşıyan gövde dokununca açılır.
+     Böylece sayfa açılır açılmaz ekranın çoğunu kaplayan bu kart, tek
+     satırlık bir şeride iniyor; asıl içerik (fotoğrafı olan öğrenciler
+     galerisi) daha yukarıda görünür hale geliyor. */
+  .tf-yukle-kart{ padding:0; overflow:hidden; }
+  .tf-yukle-head{
+    display:flex; align-items:center; gap:9px; width:100%;
+    padding:13px 15px; background:none; border:0; margin:0;
+    font:inherit; text-align:left; color:inherit; cursor:pointer;
+  }
+  .tf-yukle-head h3{
+    flex:1; min-width:0; margin:0; padding:0; border:0;
+    font-size:12.5px; font-weight:800;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .tf-yukle-caret{
+    flex:none; font-weight:900; color:var(--muted); font-size:.8rem;
+    transition:transform .15s;
+  }
+  .tf-yukle-kart.is-open .tf-yukle-caret{ transform:rotate(90deg); }
+  .tf-yukle-body{ display:none; padding:0 15px 14px; }
+  .tf-yukle-kart.is-open .tf-yukle-body{ display:block; }
+
+  /* Klasör Seç kutuları: masaüstünde de küçültülen taban boyutu
+     telefonda daha da sıkışsın — eskiden kocaman, tek sütunda
+     ekranın çoğunu kaplıyordu; artık 2 sütun, minik kartlar. */
+  .foto-yukle-kutu{ padding:11px 8px; }
+  .fy-ico{ font-size:19px; margin-bottom:1px; }
+  .fy-baslik{ font-size:11.5px; }
+  .fy-alt{ font-size:9px; margin-bottom:7px; }
+  .fy-btn{ min-height:38px; font-size:11px; padding:6px 6px; gap:4px; }
+
+  /* "Fotoğrafı Olan Öğrenciler" başlığı: sekme tam genişlik, eylem
+     düğmeleri (metni JS'in dinamik uzattığı) alt alta tam genişlikte —
+     46/46 yan yana sıkışıp 3 satıra bölünmüyor artık. */
+  .tf-galeri-baslik{ gap:8px; margin-bottom:10px; }
+  .tf-galeri-baslik h3{ font-size:14px; }
+  #topluFotoTab{ flex:1 1 100%; }
+  #topluFotoTab .tab-btn{ flex:1; }
+  .tf-galeri-eylem{ display:grid; grid-template-columns:1fr 1fr; flex:1 1 100%; gap:6px; }
+  .tf-galeri-eylem .btn{ width:100%; min-height:40px; font-size:12px; padding:8px 6px; }
+
+  /* Sırada 2 yerine 5 fotoğraf: küçük kartlar, dar boşluk, kısa isim yazısı. */
+  .foto-galeri-grid{ grid-template-columns:repeat(5,1fr); gap:7px; }
+  .foto-galeri-item .fg-foto{ border-radius:6px; }
+  .foto-galeri-item .fg-ad{ font-size:8.5px; margin-top:3px; }
+}
+@media (max-width:360px){
+  .foto-galeri-grid{ grid-template-columns:repeat(4,1fr); gap:6px; }
+}
+
+
+/* ============================================================
+   12) AYARLAR VE SAYFA İÇİ ALT SEKMELER
+   Alt sekmeler artık sarmalanan, boyu değişen "pill"ler değil;
+   her ekranda AYNI yerde duran sabit bir ızgara. Kaydırırken
+   üstte yapışık kalır, böylece hangi bölümde olduğunuz kaybolmaz.
+============================================================ */
+@media (max-width:900px){
+  /* Ortak alt sekme şeridi (Ayarlar · Kimlik Kartı · Şube Kuraları)
+     Aynı sebeple (bkz. §9) negatif kenar boşluğu kaldırıldı — normal
+     blok akışında, altındaki kartlarla birebir aynı hizada. */
+  .ayarlar-subnav{
+    display:grid; grid-template-columns:1fr 1fr; gap:7px;
+    flex:0 0 auto; align-self:stretch; overflow:visible;
+    width:100%; box-sizing:border-box;
+    position:sticky; top:62px; z-index:25;
+    margin:0 0 8px; padding:8px 0 10px;
+    background:var(--paper); border-bottom:1px solid var(--line);
+  }
+  .ayarlar-subnav-item{
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    gap:6px; min-height:48px; padding:9px 8px;
+    font-size:12.5px; font-weight:700; line-height:1.2;
+    background:var(--white); color:var(--navy);
+    border:1px solid var(--line); border-radius:10px;
+  }
+  .ayarlar-subnav-item .ico{ font-size:15px; }
+  .ayarlar-subnav-item.active{
+    background:var(--gold); border-color:var(--gold); color:#fff;
+    box-shadow:0 3px 10px rgba(31,122,108,.28);
+  }
+  /* Kimlik Kartı sayfasında iki sekme var; tam genişliği paylaşsınlar. */
+  #page-kimlik .ayarlar-subnav{ grid-template-columns:1fr 1fr; }
+}
+
+@media (max-width:760px){
+  /* Panel içi kartlar arasında tutarlı boşluk */
+  .ayarlar-panel .card{ padding:16px 15px; margin-bottom:14px; }
+  .ayarlar-panel .card:last-child{ margin-bottom:0; }
+  .ayarlar-sekme.grid-2{ gap:14px; }
+
+  /* Form alanları tam genişlik — masaüstündeki dar kutular telefonda
+     yarım görünüyordu. */
+  .ayarlar-panel .field input[type=password],
+  .ayarlar-panel .field input[type=number],
+  .ayarlar-panel .field input[type=date]{ max-width:none; }
+  .ayarlar-panel .form-actions{ margin-top:14px; }
+  .ayarlar-panel .form-actions .btn{ flex:1 1 100%; min-height:48px; }
+
+  /* Logo & Görseller */
+  .gorsel-grid{ gap:14px; }
+  .gorsel-kutu{ padding:16px 14px; }
+  .gorsel-kare{ width:120px; height:120px; }
+  .gorsel-dikdortgen{ height:118px; }
+  .gorsel-kutu .btn{ width:100%; min-height:46px; }
+
+  /* Veri & Sistem: durum satırları tek sütun, düğmeler altta tam genişlik */
+  .dm-durum{ grid-template-columns:1fr; gap:9px; }
+  .dm-satir, .dm-tehlike-satir{ flex-wrap:wrap; padding:12px 13px; }
+  .dm-btn, .dm-btn-ikili{ width:100%; }
+  .dm-btn{ min-height:44px; font-size:13px; }
+  .dm-btn-ikili .dm-btn{ flex:1; }
+  .dm-eylem{ gap:8px; }
+  .dm-eylem .btn, .dm-eylem label.btn{ flex:1 1 100%; justify-content:center; min-height:46px; }
+  .akt-baslik{ min-height:48px; }
+}
+
+
+/* ============================================================
+   13) POP-UP / MODAL PENCERELER
+   (style.css'teki mevcut düzeltmelere ek ince ayarlar)
+============================================================ */
+@media (max-width:620px){
+  /* Pop-up'lar alttan açılan "sayfa" (bottom sheet) gibi davranır:
+     başparmakla erişimi kolaydır ve kapatma çubuğu her zaman görünür. */
+  #viewModalBg.modal-bg, #editModalBg.modal-bg{ align-items:flex-end; padding:0; }
+  #viewModalBg .viewcard, #editModalBg .modal{
+    max-width:none; border-radius:18px 18px 0 0;
+    max-height:calc(var(--oks-vh, 1vh) * 94);
+  }
+  #editModalBg .modal-sabit-baslik{ border-radius:18px 18px 0 0; }
+  /* Kenardan kenara açıldığı için alt aksiyon çubuğu, çentikli telefonlardaki
+     ana ekran çizgisinin altında kalmasın. */
+  #editModalBg .modal-sabit-alt{ padding-bottom:calc(14px + env(safe-area-inset-bottom, 0px)); }
+
+  /* ---- ÖĞRENCİ BİLGİ KARTI — DERLİ TOPLU MOBİL DÜZEN ----
+     Önceki hâlde başlık bloğu, tek sütuna düşen bilgi ızgarası ve üç satıra
+     yayılan düğme çubuğu yüzünden kart telefonda devasa görünüyordu. Burada
+     üç şey yapılır: başlık küçültülür, bilgi ızgarası İKİ SÜTUNA döndürülür
+     (style.css'teki 480px kuralı ezilir; kısa değerler yan yana rahat sığar)
+     ve beş düğme üç+iki olmak üzere iki satıra yerleşir. Dokunma hedefleri
+     yine 40px'in altına inmez. ---- */
+  .viewcard-head{ padding:14px 14px 12px; }
+  .viewcard-close{ top:10px; right:10px; width:30px; height:30px; font-size:15px; }
+  /* Başlık bloğu: fotoğraf solda, ad/T.C. sağda, ROZETLER ALTTA TAM GENİŞLİKTE.
+     İç sarmalayıcı display:contents ile şeffaflaştırılır; böylece ad, alt
+     satır ve rozetler doğrudan ızgaranın öğeleri olur ve rozet şeridi
+     fotoğrafın altından geçerek tüm genişliği kullanır. */
+  .viewcard-top{
+    display:grid; grid-template-columns:auto 1fr; gap:0 12px; align-items:center;
+  }
+
+  /* DİKKAT — buradaki seçici çok dar tutulmalı.
+     .viewcard-top'un İKİ div çocuğu var: (1) fotoğraf çemberi, (2) ad + T.C. +
+     rozetleri saran kutu. Yalnızca ikincisi şeffaflaştırılmalı. Daha önce
+     ".viewcard-top > div" yazılmıştı; bu fotoğraf çemberini de kapsayınca
+     çember layout'tan kalkıyor, içindeki <img> doğrudan ızgara öğesi oluyor
+     ve hiçbir ölçü kuralı tutmadığı için fotoğraf ekranı kaplıyordu. */
+  .viewcard-top > div:not(.viewcard-photo){ display:contents; }
+  /* Emniyet kemeri: fotoğraf çemberi her koşulda kendi kutusu olarak kalır. */
+  .viewcard-top > div.viewcard-photo{
+    display:flex; align-items:center; justify-content:center;
+    width:56px; height:56px; min-width:56px; max-width:56px; flex:0 0 56px;
+    border-width:2px; font-size:19px; overflow:hidden;
+    grid-column:1; grid-row:1 / span 2; align-self:center;
+  }
+  .viewcard-top > div.viewcard-photo img{ width:100%; height:100%; object-fit:cover; }
+
+  .viewcard-name{ grid-column:2; grid-row:1; min-width:0; font-size:16.5px; line-height:1.2; padding-right:38px; }
+  .viewcard-sub{ grid-column:2; grid-row:2; min-width:0; font-size:11px; margin-top:2px; letter-spacing:0; }
+
+  /* Dört rozet: eşit genişlikte, aynı yükseklikte, ortalanmış — standart bir
+     düğme şeridi gibi. Fazladan rozet (4 Yaş, Yabancı Uyruklu) çıkarsa alt
+     satırda yine dörtlü ızgarada dizilir. */
+  .viewcard-badges{
+    grid-column:1 / -1; grid-row:3; margin-top:10px;
+    display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;
+  }
+  .viewcard-badge{
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    min-height:34px; padding:5px 4px; border-radius:10px;
+    font-size:9.5px; line-height:1.15; letter-spacing:0;
+  }
+  /* Evrak / Aidat rozetleri dokunmayla değiştiği için hedef alanı korunur. */
+  .viewcard-badge.tiklanir{ min-height:34px; font-size:9.5px; }
+
+  .viewcard-body{ padding:10px 14px 2px; }
+  .viewsec{ margin-bottom:10px; }
+  .viewsec-title{ font-size:9.5px; padding-bottom:4px; margin-bottom:0; }
+
+  /* Bilgiler düzenli bir künye gibi dizilir: iki sütun, her satır ince bir
+     ayraçla ayrılmış, etiketler ve değerler aynı hizada. Değerler uzunsa
+     taşmak yerine sarar. */
+  .view-grid{ grid-template-columns:1fr 1fr; gap:0 14px; }
+  .view-grid > div{ padding:5px 0; border-bottom:1px solid #F1F0E9; min-width:0; }
+  .view-grid .k{ font-size:8.5px; margin-bottom:1px; letter-spacing:.4px; line-height:1.2; }
+  .view-grid .v{ font-size:12px; line-height:1.25; overflow-wrap:anywhere; }
+  .viewcard-idphoto{ float:right; width:78px; margin:0 0 8px 10px; }
+  /* Kayıt tarihi / kaydı yapan kutusu telefonda dar; iki bilgi yan yana. */
+  .viewcard-meta{ padding:7px 10px; margin:0 0 2px; flex-direction:row; gap:0; }
+  .viewcard-meta-sep{ display:block; width:1px; margin:0 10px; }
+  .vm-k{ font-size:8.5px; }
+  .vm-v{ font-size:11.5px; }
+
+  /* Alt aksiyon çubuğu: 1. satır Sil · Kimlik · Kayıt Dökümü,
+     2. satır Kapat · Güncelle (Güncelle daha geniş ve baskın). */
+  #viewModalBg .viewcard-foot{ gap:6px; justify-content:stretch; padding:10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  #viewModalBg .viewcard-foot .btn{ flex:1 1 30%; justify-content:center; min-height:42px; font-size:11.5px; letter-spacing:0; white-space:nowrap; padding:9px 4px; }
+  #viewModalBg .viewcard-foot .btn:nth-child(4){ flex:1 1 34%; }
+  #viewModalBg .viewcard-foot .btn.btn-gold{ flex:1 1 60%; min-height:46px; font-size:14px; font-weight:700; letter-spacing:.3px; }
+
+  /* Düzenle formundaki fotoğraf sütunu alt alta */
+  #editModalBg .yenikayit-form-foto{ flex-direction:column; }
+  #editModalBg .yenikayit-foto-sutun{ flex-direction:row; width:100%; gap:10px; }
+  #editModalBg .yenikayit-foto-sutun .card{ flex:1; }
+  #editModalBg .yenikayit-foto-sutun .photo-box{ max-width:100%; }
+
+  /* Yazdırma biçimi seçim pop-up'ı */
+  .kura-yazdir-sec-grid{ flex-direction:column; gap:10px; }
+  .kura-yazdir-sec-kart{ flex:1 1 auto; }
+
+  /* Fotoğraf/kura simülasyon pencereleri */
+  .foto-anim-onizleme{ width:96px; height:96px; font-size:28px; }
+  .kura-anim-log{ max-height:132px; padding:8px 11px; }
+  .ses-toggle-btn{ top:9px; right:10px; font-size:11px; padding:6px 10px; }
+}
+
+@media (max-width:620px){
+  /* Kura sonuç özeti tam ekrana yakın açılır. */
+  #kuraOzetModalBg.modal-bg{ padding:0; align-items:flex-end; }
+  #kuraOzetModalBg .modal.kura-ozet-modal{
+    width:100%; max-width:none; border-radius:16px 16px 0 0;
+    max-height:calc(var(--oks-vh, 1vh) * 94);
+  }
+  .kura-ozet-foot{ flex-wrap:wrap; gap:8px; padding-bottom:calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .kura-ozet-foot .btn{ flex:1 1 auto; min-height:46px; }
+  .sube-ozet-kart h4{ font-size:14.5px; padding:12px 14px; }
+  #kuraOzetModalBg .sube-ozet-kart .gov{ padding:13px 15px; }
+}
+
+
+/* ============================================================
+   14) BİLDİRİM (TOAST), ALTBİLGİ VE GÜVENLİ ALAN
+============================================================ */
+@media (max-width:620px){
+  /* Sağ alt köşedeki bildirim telefonda ekranın altında tam genişlik:
+     uzun metinler kesilmez, "Geri Al" düğmesi rahat basılır. */
+  #toast{
+    left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom, 0px));
+    align-items:stretch;
+  }
+  .toast-item{ font-size:13.5px; padding:13px 15px; border-radius:10px; }
+  .toast-action-btn{ min-height:36px; padding:6px 14px; }
+
+  footer.sig{ font-size:10.5px; margin-top:20px; padding:0 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Yatay (landscape) kullanımda alttan açılan pop-up'lar ekranı boğmasın. */
+@media (max-height:520px) and (orientation:landscape){
+  #viewModalBg.modal-bg, #editModalBg.modal-bg, #kuraOzetModalBg.modal-bg{ align-items:center; padding:8px; }
+  #viewModalBg .viewcard, #editModalBg .modal, #kuraOzetModalBg .modal.kura-ozet-modal{
+    border-radius:14px; max-height:calc(var(--oks-vh, 1vh) * 96);
+  }
+  #loginScreen{ padding:12px; align-items:center; }
+  .login-shell{ min-height:0; border-radius:16px; }
+}
