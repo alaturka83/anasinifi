@@ -9,7 +9,7 @@
 
 window.AIDAT_KOPRU = {
   /* Köprüyü tamamen kapatmak isterseniz false yapın. */
-  aktif: true,
+  aktif: false,   // KAPALI (22.12.2026): aidat programı kullanılmıyor. Açmak için true yapın.
 
   /* AİDAT projesinin bilgileri (kayıt sisteminin değil!) */
   url: 'https://zsajhyxzgraivmorenfq.supabase.co',
